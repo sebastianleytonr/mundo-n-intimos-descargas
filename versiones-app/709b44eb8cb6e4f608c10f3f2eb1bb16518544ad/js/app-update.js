@@ -3,7 +3,7 @@
 window.AppUpdate = (() => {
   const directoryName = "versiones-app";
   const revisionPattern = /^[0-9a-f]{40}$/;
-  const channelPattern = /^https:\/\/raw\.githubusercontent\.com\/[\w-]+\/[\w.-]+\/refs\/heads\/main\/actualizacion\.json$/;
+  const channelPattern = /^https:\/\/raw\.githubusercontent\.com\/([\w-]+\/[\w.-]+)\/refs\/heads\/main\/actualizacion\.json$/;
   const maxFile = 99 * 1024 * 1024;
   const meta = (page, name) => page.querySelector(`meta[name="${name}"]`)?.content;
   const channel = meta(document, "mundo-update-channel");
@@ -17,7 +17,8 @@ window.AppUpdate = (() => {
   }
 
   const current = buildOf(document);
-  const enabled = location.protocol === "file:" && channelPattern.test(channel) && Boolean(current);
+  const repository = channelPattern.exec(channel)?.[1];
+  const enabled = location.protocol === "file:" && Boolean(repository && current);
 
   function validateManifest(value) {
     const validFile = item => Number.isSafeInteger(item?.bytes) && item.bytes >= 0 && item.bytes <= maxFile && /^[0-9a-f]{64}$/.test(item.sha256);
@@ -56,6 +57,24 @@ window.AppUpdate = (() => {
       }
     } finally {
       await reader.cancel().catch(() => {});
+    }
+  }
+
+  async function latestManifest() {
+    const decoder = new TextDecoder();
+    const timestamp = String(Date.now());
+    const endpoint = new URL(`https://api.github.com/repos/${repository}/contents/actualizacion.json`);
+    endpoint.search = new URLSearchParams({ ref: "main", t: timestamp });
+    try {
+      // The API reflects changes to main sooner than the raw file CDN.
+      const response = JSON.parse(decoder.decode(await getBytes(endpoint, 1024 * 1024, AbortSignal.timeout(3500))));
+      if (response.encoding !== "base64" || typeof response.content !== "string") throw new Error("Respuesta de GitHub inválida.");
+      return JSON.parse(decoder.decode(Uint8Array.from(atob(response.content), char => char.charCodeAt(0))));
+    } catch {
+      // Public raw files are still available when the API rate limit is reached.
+      const fallback = new URL(channel);
+      fallback.searchParams.set("t", timestamp);
+      return JSON.parse(decoder.decode(await getBytes(fallback, 512 * 1024, AbortSignal.timeout(3000))));
     }
   }
 
@@ -128,10 +147,7 @@ window.AppUpdate = (() => {
       if (!installed || installed.sequence < current.sequence) return false;
       if (installed.sequence > current.sequence) return true;
       if (installed.revision !== current.revision) return false;
-      const manifestUrl = new URL(channel);
-      manifestUrl.searchParams.set("t", String(Date.now()));
-      const manifestBytes = await getBytes(manifestUrl, 512 * 1024, AbortSignal.timeout(3500));
-      const manifest = validateManifest(JSON.parse(decoder.decode(manifestBytes)));
+      const manifest = validateManifest(await latestManifest());
       if (manifest.sequence <= current.sequence || manifest.revision === current.revision) return false;
 
       const controller = new AbortController();
