@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Control remoto · Mundo N</title>
+  <link rel="stylesheet" href="css/remote.css" />
+  <link rel="stylesheet" href="css/soundboard-tabs.css" />
+  <link rel="stylesheet" href="css/remote-camera-panel.css" />
+  <link rel="stylesheet" href="css/instant-image-panel.css" />
+  <link rel="stylesheet" href="css/remote-compact.css" />
+  <link rel="stylesheet" href="css/custom-certificate.css" />
+  <script src="js/remote-camera-panel.js" defer></script>
+  <script src="js/camera-animation-catalog.js" defer></script>
+  <script src="js/screen-animation-catalog.js" defer></script>
+  <script src="js/remote-screen-animations.js" defer></script>
+  <script src="js/custom-certificate.js" defer></script>
+  <script src="js/custom-certificate-editor.js" defer></script>
+  <script src="js/remote-image-panel.js" defer></script>
+  <script src="js/remote-tabs.js" defer></script>
+  <script src="js/remote-scene-media.js" defer></script>
+  <script src="js/instant-image-panel.js" defer></script>
+  <script src="js/soundboard-tabs.js" defer></script>
+  <script src="js/remote.js" defer></script>
+</head>
+<body>
+  <header class="remote-header">
+    <div><p class="eyebrow">MUNDO N · TOP 10</p><h1>Control remoto</h1></div>
+    <p id="remote-connection" class="connection" role="status">Conectando…</p>
+  </header>
+  <main class="remote-columns">
+    <div class="remote-tabs" role="tablist" aria-label="Controles de la escena">
+      <button id="remote-tab-sounds" type="button" role="tab" aria-selected="true" aria-controls="remote-panel-sounds">Sonidos</button>
+      <button id="remote-tab-cameras" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-cameras" tabindex="-1">Cámaras</button>
+      <button id="remote-tab-animations" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-animations" tabindex="-1">Animaciones</button>
+      <button id="remote-tab-certificates" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-certificates" tabindex="-1">Certificados</button>
+      <button id="remote-tab-images" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-images" tabindex="-1">Imágenes</button>
+      <button id="remote-tab-instant" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-instant" aria-label="Imagen instantánea" title="Imagen instantánea" tabindex="-1">Instantánea</button>
+      <button id="remote-tab-scene-media" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-scene-media" title="Disponible en el layout de seis cámaras" tabindex="-1" disabled>Multimedia</button>
+    </div>
+    <section id="remote-panel-sounds" class="remote-section sound-section" role="tabpanel" aria-labelledby="remote-tab-sounds">
+      <div class="section-heading"><h2 id="sounds-title">Sonidos</h2><span id="sound-count" class="count">0</span></div>
+      <div id="sound-folders" class="soundboard-tabs" hidden></div>
+      <div id="sound-folder-content">
+      <label class="search-label" for="sound-search">Buscar sonido</label>
+      <input id="sound-search" type="search" placeholder="Escribí parte del nombre…" autocomplete="off" />
+      <div id="remote-sounds" class="sound-grid" aria-label="Botonera de sonidos"></div>
+      <p id="sound-empty" class="empty" hidden>Agregá tus sonidos en Opciones → Botonera de sonidos.</p>
+      </div>
+      <button id="stop-sounds" class="stop-sounds" type="button" disabled>■ Detener sonidos</button>
+      <p id="sound-feedback" class="feedback" role="status" aria-live="polite"></p>
+    </section>
+    <section id="remote-panel-cameras" class="remote-section cameras-section" role="tabpanel" aria-labelledby="remote-tab-cameras" hidden>
+      <div class="section-heading"><h2 id="cameras-title">Cámaras</h2><span class="section-note">Filtros y efectos</span></div>
+      <p class="camera-intro">Elegí una cámara. El panel marca sus opciones actuales y aplica los cambios a esa cámara.</p>
+      <div id="remote-cameras"></div>
+    </section>
+    <section id="remote-panel-animations" class="remote-section" role="tabpanel" aria-labelledby="remote-tab-animations" hidden>
+      <div class="section-heading"><h2>Animaciones</h2><span class="section-note">Pantalla completa y cámaras</span></div>
+      <div id="remote-screen-animations"></div>
+    </section>
+    <section id="remote-panel-certificates" class="remote-section" role="tabpanel" aria-labelledby="remote-tab-certificates" hidden>
+      <div class="section-heading"><h2>Certificados</h2><span class="section-note">Globales</span></div>
+      <p class="camera-intro">Elegí un certificado y después una cámara o Centro de Pantalla. Podés arrastrar cada copia adonde quieras en la escena.</p>
+      <details class="custom-certificate-editor" id="remote-custom-certificate"></details>
+      <div id="remote-certificates"></div>
+    </section>
+    <section id="remote-panel-images" class="remote-section" role="tabpanel" aria-labelledby="remote-tab-images" hidden>
+      <div class="section-heading"><h2>Imágenes</h2><span class="section-note">Globales</span></div>
+      <p class="camera-intro">Elegí una imagen para ponerla en pantalla. Cada clic agrega una copia.</p>
+      <div id="remote-images"></div>
+    </section>
+    <section id="remote-panel-instant" class="remote-section instant-section" role="tabpanel" aria-labelledby="remote-tab-instant" hidden>
+      <div class="section-heading"><h2 id="instant-title">Imagen instantánea</h2><span class="section-note">Solo este episodio</span></div>
+      <div id="remote-instant-image"></div>
+    </section>
+    <section id="remote-panel-scene-media" class="remote-section" role="tabpanel" aria-labelledby="remote-tab-scene-media" hidden>
+      <div class="remote-media-tabs" role="tablist" aria-label="Archivos de la pantalla multimedia">
+        <button id="remote-media-tab-images" type="button" role="tab" aria-selected="true" aria-controls="remote-media-images">Imágenes</button>
+        <button id="remote-media-tab-videos" type="button" role="tab" aria-selected="false" aria-controls="remote-media-videos" tabindex="-1">Videos</button>
+      </div>
+      <div class="remote-media-current" id="remote-media-current" hidden>
+        <p>En pantalla <strong id="remote-media-active"></strong></p>
+        <div class="remote-media-actions">
+          <button type="button" id="remote-media-pause">Pausar</button>
+          <button type="button" id="remote-media-stop">Detener</button>
+          <button type="button" id="remote-media-clear">Quitar de pantalla</button>
+        </div>
+      </div>
+      <div id="remote-media-images" role="tabpanel" aria-labelledby="remote-media-tab-images" data-media-format="png">
+        <button type="button" class="remote-media-add" disabled>Agregar imágenes</button>
+        <input type="file" aria-label="Seleccionar imágenes" accept="image/*" multiple hidden />
+        <p class="remote-media-empty">Todavía no hay imágenes en este episodio.</p>
+        <ul class="remote-media-list" aria-label="Imágenes listas"></ul>
+      </div>
+      <div id="remote-media-videos" role="tabpanel" aria-labelledby="remote-media-tab-videos" data-media-format="mp4" hidden>
+        <button type="button" class="remote-media-add" disabled>Agregar videos MP4</button>
+        <input type="file" aria-label="Seleccionar videos MP4" accept=".mp4,video/mp4" multiple hidden />
+        <p class="remote-media-empty">Todavía no hay videos en este episodio.</p>
+        <ul class="remote-media-list" aria-label="Videos listos"></ul>
+      </div>
+      <p id="remote-media-feedback" class="feedback" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <footer>Mantené abierta la escena principal. Estos controles viven en esta ventana.</footer>
+</body>
+</html>

@@ -1,0 +1,172 @@
+.screen-animation-layer.gracias-jean-carlos {
+  --jean-finale-reveal: 10.23s;
+  --jean-letter-reveal: 11.55s;
+  z-index: 102;
+  background: #050a17;
+  animation: jean-carlos-scene-out .32s ease-in calc(var(--screen-duration) - .32s) both;
+}
+
+.jean-carlos-background,
+.jean-carlos-cast,
+.jean-carlos-effects,
+.jean-carlos-finale,
+.jean-carlos-flourish {
+  position: absolute;
+  inset: 0;
+}
+
+.jean-carlos-background {
+  z-index: 0;
+  background-color: #080e23;
+}
+.jean-carlos-background img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.jean-carlos-background::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: radial-gradient(ellipse at 50% 44%, transparent 35%, #03051166 100%);
+}
+
+.jean-carlos-cast,
+.jean-carlos-effects { display: block; width: 100%; height: 100%; }
+.jean-carlos-cast { z-index: 1; }
+.jean-carlos-effects { z-index: 3; }
+
+.jean-carlos-finale {
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 18% 45%, #0074af57, transparent 52%),
+    radial-gradient(ellipse at 84% 55%, #8f3edf53, transparent 50%),
+    radial-gradient(ellipse at 50% 67%, #19244f, #081329 54%, #030714 100%);
+  animation: jean-carlos-finale-in .44s ease-out var(--jean-finale-reveal) both;
+}
+
+.jean-carlos-flourish {
+  z-index: -1;
+  background:
+    linear-gradient(90deg, transparent 5%, #35dfff9c 28%, #e0feff60 47%, #e5adff78 64%, transparent 95%) center 70% / 100% max(1px, .16cqh) no-repeat,
+    radial-gradient(ellipse 46% 13% at 50% 69%, #8cdcff27, transparent 90%);
+  animation: jean-carlos-pulse 2.05s ease-out 11.25s both;
+}
+
+.jean-carlos-flourish::before,
+.jean-carlos-flourish::after {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(150cqh, 88cqw);
+  height: 46cqh;
+  border: max(1px, .15cqh) solid #b8e4ff66;
+  border-right-color: #e6acfca6;
+  border-left-color: #59dffb9c;
+  border-radius: 50%;
+  box-shadow: 0 0 3cqh #7cc6ff44, inset 0 0 2cqh #af9dff32;
+  content: "";
+  transform: translate(-50%, -50%) rotate(-9deg) scaleX(1.13);
+}
+
+.jean-carlos-flourish::after {
+  height: 39cqh;
+  border-style: dashed;
+  border-color: #cebcff36;
+  box-shadow: none;
+  transform: translate(-50%, -50%) rotate(8deg) scaleX(1.18);
+}
+
+.jean-carlos-title {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1.7cqh;
+  margin: 0;
+  padding: 0 3cqw 1.3cqh;
+  color: #fff4e8;
+  font-family: Impact, "Rajdhani", "Arial Narrow", sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  transform: skewX(-7deg);
+}
+
+.jean-carlos-title .jean-carlos-kicker {
+  gap: .13em;
+  font-size: min(8.7cqh, 7.2cqw);
+  letter-spacing: .08em;
+}
+
+.jean-carlos-name {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .24em;
+  font-size: min(18.8cqh, 12.3cqw);
+  letter-spacing: .014em;
+}
+
+.jean-carlos-word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .025em;
+}
+
+.jean-carlos-letter {
+  --delay: calc(var(--jean-letter-reveal) + var(--letter, 0) * 34ms);
+  --accent: color-mix(in srgb, #49eaff, #cd8aff calc(var(--letter, 0) * 6.25%));
+  --lean: 7deg;
+  display: inline-block;
+  padding: .09em .015em;
+  margin-block: -.09em;
+  color: transparent;
+  background: linear-gradient(176deg, #fffef5 8%, #ebfbff 29%, var(--accent) 49%, #fff1c4 57%, #ffd682 70%, var(--accent) 95%) center / 100% 135%;
+  background-clip: text;
+  -webkit-text-stroke: .014em #f8f4ff75;
+  filter: drop-shadow(0 .025em 0 #1b1432) drop-shadow(0 .1em .085em #020616e6) drop-shadow(0 0 .14em var(--accent));
+  transform-origin: center 65%;
+  animation:
+    jean-carlos-letter-in .64s cubic-bezier(.16,.7,.3,1) var(--delay) both,
+    jean-carlos-letter-wave 1.85s ease-in-out calc(var(--delay) + .62s) infinite,
+    jean-carlos-letter-color 2.35s ease-in-out calc(var(--delay) + .34s) infinite alternate;
+}
+
+.jean-carlos-letter:nth-child(odd) { --lean: -7deg; }
+
+.jean-carlos-kicker .jean-carlos-letter {
+  background-image: linear-gradient(172deg, #fffce5 13%, #fff3c1 49%, #ffca79 67%, #fff9e4 94%);
+}
+
+@keyframes jean-carlos-scene-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes jean-carlos-finale-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes jean-carlos-pulse {
+  0% { opacity: .18; transform: scale(.74); }
+  34% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: .65; transform: none; }
+}
+
+@keyframes jean-carlos-letter-in {
+  0% { opacity: 0; transform: translateY(.84em) rotate(var(--lean)) scale(.65, 1.28); }
+  62% { opacity: 1; transform: translateY(-.13em) rotate(0) scale(1.045, .955); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes jean-carlos-letter-wave {
+  0%, 100% { translate: 0 0; }
+  43% { translate: 0 -.045em; }
+  72% { translate: 0 .021em; }
+}
+
+@keyframes jean-carlos-letter-color {
+  from { background-position: 50% 26%; }
+  to { background-position: 50% 78%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jean-carlos-flourish { animation: none; opacity: .65; }
+  .jean-carlos-letter {
+    animation: jean-carlos-finale-in .25s ease-out var(--jean-letter-reveal) both;
+  }
+}

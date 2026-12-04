@@ -1,0 +1,56 @@
+MUNDO N ÍNTIMOS — TOP 10
+
+1. Extraé todo el ZIP en una carpeta y abrí index.html con Google Chrome o
+   Microsoft Edge. Si se abre otro programa, hacé clic derecho en index.html
+   y elegí «Abrir con» → Chrome o Edge.
+
+2. En «Permisos Requeridos», pulsá «Autorizar acceso» y seleccioná la carpeta
+   que contiene index.html. En «Episodio», escribí o elegí el nombre y confirmalo
+   con OK o Enter. Para continuar otro día, abrí el mismo index.html.
+
+3. Elegí el ZIP o RAR de cada streamer y esperá la confirmación de carga.
+   Cada archivo debe contener las imágenes 1 a 10. Revelá los puestos del 10 al 1.
+   El progreso se guarda automáticamente; la tuerca indica si falta guardarlo.
+
+CONSERVÁ LA CARPETA COMPLETA
+Conservá todas las carpetas y extraé el ZIP completo antes de abrir index.html.
+
+ACTUALIZACIONES
+Con Internet y el permiso de carpeta activo, abrir index.html comprueba si hay
+una nueva versión y la aplica antes de cargar el episodio. Si la descarga falla
+o elegís abrir con la versión instalada, la escena arranca con la última copia
+completa. Volvé a abrir la aplicación para reintentar. La carpeta versiones-app
+contiene los archivos de la aplicación.
+
+
+ABRIR LA ESCENA PARA OBS EN WINDOWS
+Hacé doble clic en «Abrir para OBS.vbs». La primera vez, revisá el navegador
+y la escena sugeridos. Podés elegir chrome.exe de Google Chrome o msedge.exe
+de Microsoft Edge y el index.html de la escena que querés capturar.
+Pulsá «Guardar y abrir». Si se abre «Permisos Requeridos», pulsá «Autorizar
+acceso» y elegí la carpeta que contiene ese index.html.
+En OBS, agregá una fuente «Captura de ventana» y elegí la ventana de la escena.
+Mantenela abierta y sin minimizar. En adelante, «Abrir para OBS.vbs» usa tu
+selección en esta computadora. Para cambiarla, abrí «Configurar OBS.vbs».
+
+ANIMACIONES DE REVELADO
+En la tuerca, abrí «Revelado». El contador comprueba los archivos de los
+personajes. Si faltan animaciones, abrí «Ver archivos con problemas» y recuperá
+esos archivos del ZIP. Pulsá «Test», junto al contador, para elegir un personaje.
+Usá «Ver todas» para recorrer las animaciones. Podés probarlas antes de autorizar
+la carpeta o confirmar un episodio. Tu ranking y el sorteo conservan su progreso.
+Para usarlas en el ranking, si aparece «Activar animaciones con personajes»,
+pulsalo. Elegí un puesto todavía cubierto y confirmá con «Sí».
+Si el equipo tiene activado el movimiento reducido, el puesto aparece al instante.
+Si falla, probá «Test» o reproducí el problema en el ranking. Para comprobar
+el vuelo de un certificado, colocá uno nuevo desde el control remoto.
+En la ventana principal, antes de recargar, abrí «Opciones → Revelado →
+Diagnóstico de animaciones», pulsá «Copiar diagnóstico» y compartí el texto.
+
+RECUPERAR UN EPISODIO
+Escribí o elegí el episodio guardado desde la tuerca y pulsá OK. Si el navegador
+vuelve a pedir permiso, autorizalo. Esperá «Todos los cambios guardados» antes
+de cerrar. El guardado y las imágenes quedan en episodios/<nombre del episodio>,
+junto a index.html. Para continuar en otra computadora, copiá las carpetas
+episodios, biblioteca-global y sonidos de la escena anterior junto al nuevo HTML.
+Las cámaras necesitan Internet y una señal activa; siempre se reproducen sin audio.

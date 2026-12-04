@@ -1,0 +1,249 @@
+.screen-animation-layer { position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; user-select: none; contain: layout paint; container-type: size; isolation: isolate; }
+.divine-descent { animation: divine-presence var(--screen-duration) linear both; }
+.divine-sky { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 22%, #fff8d99e 0%, #f1d6aa3d 35%, #201a458c 75%, #10102baa 100%); }
+.divine-rays { position: absolute; left: -20%; top: -95%; width: 140%; height: 220%; background: repeating-conic-gradient(from -10deg at 50% 0%, transparent 0deg 8deg, #fff2bc40 9deg 13deg, transparent 14deg 23deg); transform-origin: 50% 0%; animation: divine-rays 10s ease-in-out both; filter: blur(3px); }
+.divine-shaft { position: absolute; inset: 0; background: linear-gradient(#fffff3d9, #fff3b45e 40%, #fff5cd00); clip-path: polygon(44% 0, 56% 0, 84% 100%, 16% 100%); filter: blur(14px); }
+.divine-aura { position: absolute; width: 80%; height: 120%; left: 10%; top: -15%; background: radial-gradient(ellipse, #fffbd477, #fff1b51a 42%, transparent 65%); }
+.divine-arrival { position: absolute; inset: 0; animation: divine-arrival 10s cubic-bezier(.23,.65,.27,1) both; }
+.divine-figure { position: absolute; height: 84%; aspect-ratio: 672 / 960; left: 50%; top: 8%; transform: translateX(-28%); }
+.divine-character { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: 2; filter: drop-shadow(0 0 9px #fffbd888) drop-shadow(0 8px 14px #39285044); }
+.divine-wings { position: absolute; left: 28%; top: -11.5%; width: 145%; height: auto; transform: translateX(-50%); overflow: visible; z-index: 1; filter: drop-shadow(0 0 12px #fff7c2bb); }
+.divine-wing-flap { transform-origin: 496px 417px; animation: divine-wings 3.2s ease-in-out infinite; }
+.divine-halo { position: absolute; z-index: 3; width: 23%; height: 4.3%; left: 28%; top: 10.6%; border: max(2px, .5cqh) solid #fff7b2; border-radius: 50%; transform: translateX(-50%) rotate(-8deg); background: #fffcc622; box-shadow: 0 0 1cqh #fff, 0 0 3cqh #ffe89a, inset 0 0 1cqh #ffe27d; }
+.divine-cloud { position: absolute; width: 70%; height: 29%; bottom: -15%; background: radial-gradient(ellipse at 25% 50%, #fffdf4e6, #f0e5fa80 40%, transparent 70%); filter: blur(14px); animation: divine-clouds 10s ease-out both; }
+.divine-cloud-left { left: -15%; }
+.divine-cloud-right { right: -15%; transform: scaleX(-1); animation-delay: -.3s; }
+.divine-spark { position: absolute; left: var(--x); top: var(--y); color: #fff6c5; font: var(--size)/1 Georgia, serif; text-shadow: 0 0 1cqh #ffe185; opacity: 0; animation: divine-spark 3.8s ease-in-out var(--delay) infinite; }
+@keyframes divine-presence { 0% { opacity: 0; } 9%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes divine-arrival { 0% { transform: translateY(-112%); } 30% { transform: translateY(0); } 48% { transform: translateY(-1.2%); } 66% { transform: translateY(0); } 85% { transform: translateY(-1.2%); } 100% { transform: translateY(-7%); } }
+@keyframes divine-wings { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes divine-rays { from { transform: rotate(-8deg); opacity: .45; } 45% { opacity: 1; } to { transform: rotate(8deg); opacity: .65; } }
+@keyframes divine-clouds { from { margin-bottom: -7%; opacity: 0; } 30% { opacity: 1; } to { margin-bottom: 8%; opacity: .8; } }
+@keyframes divine-spark { 0%, 100% { opacity: 0; transform: translateY(2cqh) scale(.5); } 45% { opacity: .9; transform: translateY(-2cqh) scale(1); } }
+
+.mario-figueroa { animation: wesker-presence var(--screen-duration) linear both; }
+.wesker-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 44%, rgb(9 8 12 / 22%) 12%, rgb(8 5 10 / 37%) 62%, rgb(4 3 7 / 55%) 100%); }
+.wesker-backlight { position: absolute; inset: 0; background: radial-gradient(ellipse 22% 56% at 50% 51%, rgb(153 54 43 / 26%), transparent 95%); }
+.wesker-character {
+  position: absolute; inset: 4% 0; margin: auto; height: 92%; width: auto; max-width: 95%; object-fit: contain;
+  transform-origin: 50% 94%; animation: wesker-arrival 2.8s cubic-bezier(.42,0,.24,1) both;
+  filter: drop-shadow(.18cqh 0 .24cqh #bb715d80) drop-shadow(0 .9cqh 2.3cqh #08070ac9);
+}
+@keyframes wesker-presence { 0%, 100% { opacity: 0; } 6%, 94% { opacity: 1; } }
+@keyframes wesker-arrival {
+  0% { opacity: 0; transform: translateY(1.5cqh) scale(.96); }
+  100% { opacity: 1; transform: none; }
+}
+
+.krabs-peek {
+  position: absolute; left: var(--peek-position); top: 100%; width: min(50cqh, 46cqw); aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(var(--peek-angle, 0deg));
+}
+.don-cangrejo[data-edge="top"] .krabs-peek { top: 0; --peek-angle: 180deg; }
+.don-cangrejo[data-edge="right"] .krabs-peek { left: 100%; top: var(--peek-position); --peek-angle: -90deg; }
+.don-cangrejo[data-edge="left"] .krabs-peek { left: 0; top: var(--peek-position); --peek-angle: 90deg; }
+.krabs-character {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 .5cqh .65cqh #12151c66);
+  transform-origin: 50% 75%;
+  animation: krabs-peek var(--screen-duration) ease-in-out both;
+}
+@keyframes krabs-peek {
+  0%, 100% { transform: translateY(65%); }
+  16% { transform: translateY(-24%) rotate(-3deg); }
+  25%, 82% { transform: translateY(-20%) rotate(-1deg); }
+  86% { transform: translateY(-22%) rotate(1deg); }
+}
+.batman-eduardo {
+  /* El apagón también cubre las revelaciones de puestos que estén en curso. */
+  z-index: 102;
+  background: radial-gradient(ellipse 45% 77% at 50% 43%, #10151d, #040609 66%, #010102);
+  animation: batman-blackout var(--screen-duration) ease-in-out both;
+}
+.batman-character {
+  position: absolute; inset: 0; margin: auto; height: 98%; width: auto; max-width: 100%; object-fit: contain;
+  filter: brightness(.56);
+  mask-image: radial-gradient(ellipse 50% 59% at 50% 46%, black 40%, #000d 60%, transparent 100%);
+  animation: batman-emerge var(--screen-duration) ease-in-out both;
+}
+.batman-eduardo::after {
+  content: ""; position: absolute; inset: -12%;
+  background: linear-gradient(106deg, transparent 32%, rgb(0 2 5 / 66%) 45%, transparent 57%);
+  animation: batman-shadow var(--screen-duration) ease-in-out both;
+}
+@keyframes batman-blackout {
+  0%, 100% { opacity: 0; }
+  6%, 94% { opacity: 1; }
+}
+@keyframes batman-emerge {
+  0%, 8%, 94%, 100% { opacity: 0; }
+  28%, 81% { opacity: 1; }
+}
+@keyframes batman-shadow {
+  0%, 8% { transform: translateX(6%); }
+  45% { transform: translateX(28%); }
+  100% { transform: translateX(-19%); }
+}
+.liten { z-index: 102; }
+.liten-character {
+  position: absolute; bottom: -1%; right: 0; width: auto; height: 45%; max-width: 34%; object-fit: contain; object-position: bottom;
+  --liten-travel: 110%; --liten-facing: 1;
+  animation: liten-peek var(--screen-duration) ease-out both;
+}
+.liten[data-edge="left"] .liten-character {
+  right: auto; left: 0; --liten-travel: -110%; --liten-facing: -1;
+}
+@keyframes liten-peek {
+  0%, 100% { transform: translate(var(--liten-travel), 14%) scaleX(var(--liten-facing)); }
+  15%, 82% { transform: translate(0, 0) scaleX(var(--liten-facing)); }
+}
+.aii-chan-diabla {
+  z-index: 102;
+  background:
+    radial-gradient(ellipse 65% 95% at 39% -22%, #fffef9 10%, #fff7d9f0 39%, transparent 94%),
+    linear-gradient(164deg, #efddbedf 4%, #e0c495da 60%, #b3a1addb 100%);
+  opacity: 1;
+  transition: opacity 420ms ease-out;
+}
+@starting-style {
+  .aii-chan-diabla { opacity: 0; }
+}
+.aii-chan-diabla.is-leaving { opacity: 0; transition-duration: var(--diabla-outro, 260ms); }
+.diabla-character {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+  background: #faf1d9; opacity: 0; transition: opacity 230ms ease-out, background-color 250ms;
+}
+.aii-chan-diabla.is-revealed .diabla-character { opacity: 1; }
+.aii-chan-diabla::before {
+  content: ""; position: absolute; inset: -4%; z-index: 1;
+  background:
+    radial-gradient(ellipse 33% 24% at 40% 2%, #fffff7 4%, #fff6d3a3 46%, transparent 93%),
+    radial-gradient(circle at 17% 55%, #fff9dfeb 0 .14%, transparent .45%),
+    radial-gradient(circle at 37% 41%, #fffcdfcc 0 .1%, transparent .4%),
+    radial-gradient(circle at 66% 70%, #fff9dfd4 0 .12%, transparent .35%),
+    radial-gradient(circle at 80% 35%, #fff9dfaa 0 .08%, transparent .3%),
+    conic-gradient(at 40% -14%, transparent 115deg, #fff8ddbf 125deg, transparent 131deg,
+      transparent 139deg, #fffbe9ed 145deg, #fff9dd38 149deg, transparent 151deg,
+      transparent 159deg, #fffbdfd4 164deg, transparent 169deg,
+      #fffff2cc 182deg, transparent 185deg, transparent 194deg, #fff7d6ba 200deg,
+      transparent 209deg, #fff9dead 220deg, transparent 226deg, transparent 360deg);
+  transform-origin: 40% 0;
+  animation: diabla-light 5s ease-in-out infinite alternate;
+  opacity: .88; transition: opacity 500ms ease-out;
+}
+.aii-chan-diabla.is-revealed::before { opacity: .24; }
+@keyframes diabla-light { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+.aii-chan-diabla::after {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background:
+    radial-gradient(ellipse 71% 86% at 48% 47%, #d01b1609 12%, #c71a1a28 48%, #9d071d96 86%, #680922c9),
+    linear-gradient(0deg, #ea2c067a, transparent 39%, transparent 80%, #ac101b36);
+  opacity: 0; transition: opacity 240ms ease-out;
+}
+.diabla-fire {
+  position: absolute; inset: 0; z-index: 2;
+  transform: scaleY(.12); transform-origin: center bottom;
+  opacity: 0; transition: opacity 190ms ease-out, transform 650ms cubic-bezier(.15,.88,.24,1.12);
+}
+.diabla-fire::before,
+.diabla-fire::after {
+  /* El mismo ciclo de 26 cuadros alimenta el frente bajo y las llamaradas laterales. */
+  content: ""; position: absolute; inset: auto -1% 0; height: 48%;
+  background: url("../assets/screen-animations/aii-chan-llamas.webp") left top / 100% 2600% no-repeat;
+  animation: diabla-llamas 1.3s steps(26, jump-none) infinite paused;
+}
+.diabla-fire::before {
+  height: 107%; transform: scaleX(-1);
+  mask-image: linear-gradient(90deg, black 1%, #000c 6%, transparent 21%, transparent 79%, #000c 94%, black 99%);
+  animation-delay: -.55s;
+}
+.aii-chan-diabla.is-infernal .diabla-character { background-color: #48091a; }
+.aii-chan-diabla.is-infernal::before { opacity: 0; transition-duration: 200ms; }
+.aii-chan-diabla.is-infernal::after { opacity: 1; }
+.aii-chan-diabla.is-infernal .diabla-fire { opacity: 1; transform: scaleY(1); }
+.aii-chan-diabla.is-infernal .diabla-fire::before,
+.aii-chan-diabla.is-infernal .diabla-fire::after { animation-play-state: running; }
+@keyframes diabla-llamas { to { background-position-y: 100%; } }
+.rockin-bowser {
+  z-index: 102; display: grid; place-items: center;
+  background: linear-gradient(90deg, rgb(12 7 14 / 44%), rgb(12 7 14 / 16%) 30% 70%, rgb(12 7 14 / 44%));
+}
+.rockin-bowser video {
+  display: block; width: 70%; height: auto; max-height: 90%; object-fit: contain;
+  box-shadow: 0 .5cqh 2cqh rgb(10 5 12 / 28%);
+}
+.kevin-dan-love { z-index: 102; }
+/* 0–2,24 s: la misma entrada de Sofi. 3,12 s: patada de Kevin.
+   4,8–6,6 s: Kevin vuelve con Dan. 6,75–10,4 s: corazones y besitos. */
+.kevin-dan-love .camera-animation-walker { animation-duration: var(--screen-duration); }
+.kevin-dan-love .camera-duo-sofi { animation-name: camera-sofi-kicked; z-index: 1; }
+.kevin-dan-love .camera-duo-kevin { height: 76%; aspect-ratio: 1091 / 1442; animation-name: camera-kevin-travel; z-index: 3; }
+.camera-duo-kevin .camera-animation-character { animation: camera-kevin-tilt var(--screen-duration) linear both; }
+.kevin-dan-love .camera-duo-dan { height: 66%; aspect-ratio: 1572 / 1001; animation-name: camera-dan-travel; z-index: 2; }
+.camera-duo-dan .camera-animation-character { animation: camera-dan-tilt var(--screen-duration) linear both; }
+.kevin-dan-love .camera-animation-particle { z-index: 4; }
+.camera-duo-impact { position: absolute; left: 48%; top: 58%; z-index: 4; opacity: 0; color: #fff3ad; font: 22cqh / 1 sans-serif; text-shadow: 0 0 8px #ff964a; animation: camera-kick-impact .38s ease-out 3.12s both; }
+@keyframes camera-sofi-kicked {
+  0% { left: -55%; transform: translateX(-50%); }
+  18.6667%, 26% { left: 40%; transform: translateX(-50%); }
+  33% { left: -65%; transform: translate(-50%, -70%) rotate(-125deg); }
+  100% { left: -65%; transform: translate(-50%, -70%) rotate(-125deg); }
+}
+@keyframes camera-kevin-travel {
+  0%, 16% { left: 155%; transform: translateX(-50%); }
+  24%, 28% { left: 62%; transform: translateX(-50%); }
+  40% { left: 120%; transform: translateX(-50%); }
+  55%, 86% { left: 35%; transform: translateX(-50%); }
+  100% { left: -70%; transform: translateX(-50%); }
+}
+@keyframes camera-dan-travel {
+  0%, 40% { left: 160%; transform: translateX(-50%); }
+  55%, 86% { left: 65%; transform: translateX(-50%); }
+  100% { left: -40%; transform: translateX(-50%); }
+}
+@keyframes camera-kevin-tilt {
+  0%, 16%, 20%, 24% { transform: rotate(-8deg); }
+  18%, 22% { transform: translateY(-3%) rotate(8deg); }
+  25% { transform: rotate(15deg); }
+  26% { transform: rotate(-26deg); }
+  28%, 32%, 36%, 40%, 44%, 48%, 52% { transform: rotate(-8deg); }
+  30%, 34%, 38%, 42%, 46%, 50%, 54% { transform: translateY(-3%) rotate(8deg); }
+  56%, 62%, 69.5%, 77% { transform: rotate(9deg); }
+  58.3333%, 65.8333%, 73.3333%, 80% { transform: rotate(17deg); }
+  86%, 90%, 94%, 98% { transform: rotate(-8deg); }
+  88%, 92%, 96%, 100% { transform: translateY(-3%) rotate(8deg); }
+}
+@keyframes camera-dan-tilt {
+  0%, 40%, 44%, 48%, 52% { transform: rotate(8deg); }
+  42%, 46%, 50%, 54% { transform: translateY(-3%) rotate(-8deg); }
+  56%, 62%, 69.5%, 77% { transform: rotate(-7deg); }
+  58.3333%, 65.8333%, 73.3333%, 80% { transform: rotate(-14deg); }
+  86%, 90%, 94%, 98% { transform: rotate(8deg); }
+  88%, 92%, 96%, 100% { transform: translateY(-3%) rotate(-8deg); }
+}
+@keyframes camera-kick-impact {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(-20deg); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3) rotate(20deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aii-chan-diabla::before, .diabla-fire::before,
+  .diabla-fire::after { animation: none; }
+  .diabla-fire { transform: none; transition: opacity 190ms; }
+  .batman-eduardo::after { animation: none; opacity: .25; }
+  .divine-wing-flap, .divine-rays { animation: none; }
+  .divine-spark { animation: none; opacity: .45; }
+  @keyframes divine-arrival { from { transform: translateY(-15%); } 30%, 100% { transform: translateY(0); } }
+  .wesker-character { animation-name: wesker-fade-in; }
+  @keyframes wesker-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  .krabs-character { transform: translateY(-20%); animation-name: krabs-fade; }
+  @keyframes krabs-fade { 0%, 100% { opacity: 0; } 8%, 86% { opacity: 1; } }
+  .liten-character { transform: scaleX(var(--liten-facing)); animation-name: liten-fade; }
+  @keyframes liten-fade { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
+  .camera-duo-kevin .camera-animation-character, .camera-duo-dan .camera-animation-character { animation: camera-sofi-waddle .8s ease-in-out infinite; }
+  @keyframes camera-sofi-kicked {
+    0% { left: -55%; transform: translateX(-50%); }
+    18.6667%, 26% { left: 40%; transform: translateX(-50%); }
+    33%, 100% { left: -65%; transform: translateX(-50%); }
+  }
+}

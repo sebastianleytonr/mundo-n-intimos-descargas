@@ -1,0 +1,7 @@
+.instant-image { position: absolute; z-index: 12; transform: translate(-50%, -50%); pointer-events: none; }
+.instant-image[hidden] { display: none; }
+.instant-image > img { display: block; width: 100%; height: 100%; user-select: none; pointer-events: none; }
+.instant-image-hit { position: absolute; inset: var(--instant-top) var(--instant-right) var(--instant-bottom) var(--instant-left); pointer-events: auto; cursor: move; touch-action: none; }
+.instant-image-hit:hover, .instant-image-hit:focus-visible, .instant-image-hit:focus-within { outline: 1px dashed #ffdb78; outline-offset: 3px; }
+.instant-image-resize { position: absolute; bottom: 0; right: 0; width: 25px; height: 25px; padding: 0; border: 1px solid #ffdb78; border-radius: 4px; background: #191b25; color: #ffdb78; font: 20px/1 Arial, sans-serif; cursor: nwse-resize; opacity: 0; }
+.instant-image-hit:hover .instant-image-resize, .instant-image-hit:focus-within .instant-image-resize { opacity: 1; }

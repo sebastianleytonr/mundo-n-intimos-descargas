@@ -1,0 +1,3 @@
+.remote-open-button { right: 32px; border-radius: 0 0 6px 6px; }
+.remote-open-button[data-state="blocked"] { color: #ffdb78; border-color: #ffdb78; }
+.remote-open-button[data-state="connected"] { color: #c8e887; }

@@ -1,0 +1,57 @@
+"use strict";
+
+// La escena y su control usan los mismos archivos locales y la misma duración.
+window.ScreenAnimationCatalog = (() => {
+  const base = new URL("../assets/screen-animations/", document.currentScript.src);
+  const cameraAsset = file => new URL(`../camera-animations/${file}`, base).href;
+  return [
+    {
+      id: "divine-descent", label: "Descenso celestial", duration: 10000,
+      image: "celestial-character.webp", sound: "angelic.wav", emblem: "✧",
+    },
+    {
+      id: "kevin-dan-love", label: "Kevin y Dan", duration: 12000,
+      images: { sofi: cameraAsset("sofi.png"), kevin: cameraAsset("kevin.png"), dan: cameraAsset("dan.png") },
+      sound: cameraAsset("kisses.wav"), optionalSoundLabel: "los besitos", volume: .78, emblem: "💋",
+    },
+    {
+      id: "mario-figueroa", label: "Mario Figueroa", duration: 17413,
+      image: "wesker.webp", sound: "mario-figueroa.wav", emblem: "",
+    },
+    {
+      id: "don-cangrejo", label: "Me gusta el dinero", duration: 2500,
+      image: "don-cangrejo.svg", sound: "me-gusta-el-dinero.mp3", emblem: "",
+    },
+    {
+      id: "batman-eduardo", label: "Batman de Eduardo", duration: 12830,
+      image: "batman-eduardo.png", sound: "batman-eduardo.mp3", emblem: "",
+    },
+    {
+      id: "liten", label: "Liten", duration: 1300,
+      image: "liten.png", sound: "liten.mp3", emblem: "",
+    },
+    {
+      id: "aii-chan-diabla", label: "aii chan diabla", duration: 14000, intro: 2000, outro: 260,
+      video: "aii-chan-diabla.webm", sound: "aii-chan-diabla.wav", emblem: "🔥",
+    },
+    {
+      id: "rockin-bowser", label: "Rockin: Soy tuyo bowser", duration: 5806,
+      video: "rockin-bowser.mp4", sound: "rockin-bowser.mp4", emblem: "🎷",
+    },
+    {
+      id: "gracias-candy", label: "¡Gracias Candy!", duration: 9600,
+      image: "../reveals/kirby.webp", sound: "gracias-candy.wav", emblem: "🍬",
+    },
+    {
+      id: "gracias-jean-carlos", label: "Gracias Jean Carlos", duration: 15000,
+      image: "gracias-jean-carlos-cast.png", background: "gracias-jean-carlos-arena.png",
+      sound: "gracias-jean-carlos.mp3", syncSound: true, emblem: "⚡",
+    },
+  ].map(card => {
+    const resolved = { ...card, sound: new URL(card.sound, base).href };
+    if (card.image) resolved.image = new URL(card.image, base).href;
+    if (card.background) resolved.background = new URL(card.background, base).href;
+    if (card.video) resolved.video = new URL(card.video, base).href;
+    return resolved;
+  });
+})();

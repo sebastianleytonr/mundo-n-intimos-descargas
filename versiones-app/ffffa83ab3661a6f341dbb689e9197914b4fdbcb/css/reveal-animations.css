@@ -1,0 +1,24 @@
+.reveal-editor { min-width: 0; margin: 0; padding: 18px; border: 1px solid #ffffff20; border-radius: 10px; background: #ffffff04; }
+.reveal-editor:disabled { opacity: .5; }
+.reveal-editor h2 { font-size: 25px; margin: 0; }
+.reveal-editor p { color: #b9bbcc; font-size: 12px; line-height: 1.5; }
+.reveal-assets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 18px; }
+.reveal-assets #reveal-assets-status { margin: 0; font-weight: 600; font-size: 14px; }
+#reveal-assets-status[data-state="ready"] { color: #c8e887; }
+#reveal-assets-status[data-state="error"] { color: #ffaaa2; }
+#reveal-assets-details { flex-basis: 100%; font-size: 13px; overflow-wrap: anywhere; }
+#reveal-assets-details summary { cursor: pointer; }
+#reveal-assets-files { margin: 8px 0; padding-left: 20px; }
+#reveal-assets-files li + li { margin-top: 5px; }
+#reveal-diagnostics { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ffffff20; font-size: 14px; }
+#reveal-diagnostics summary { cursor: pointer; }
+#reveal-diagnostics-report { box-sizing: border-box; display: block; width: 100%; margin: 8px 0; padding: 10px; resize: vertical; color: #eeeef3; background: #15171e; border: 1px solid #626372; border-radius: 6px; font: 12px/1.5 Consolas, monospace; }
+.reveal-animation-list { display: grid; gap: 12px; margin-top: 22px; }
+.reveal-animation-option { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid #ffffff24; border-radius: 8px; cursor: pointer; background: #ffffff03; }
+.reveal-animation-option:has(input:checked) { border-color: #ffdb7880; background: #ffdb7809; }
+.reveal-animation-option:focus-within { outline: 2px solid #ffdb78; outline-offset: 2px; }
+.reveal-animation-option > input { flex: 0 0 auto; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #ffdb78; }
+.reveal-animation-card { display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 0; }
+.reveal-animation-card > strong { color: #f4f2ec; font-size: 14px; }
+.reveal-animation-card > span { color: #b9bbcc; font-size: 12px; line-height: 1.4; }
+.reveal-animation-preview { display: block; }

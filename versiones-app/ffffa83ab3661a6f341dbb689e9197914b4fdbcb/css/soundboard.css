@@ -1,0 +1,24 @@
+.soundboard-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 0 12px; }
+.soundboard-heading h2 { margin: 0; color: #eeeef3; font-size: 20px; }
+.soundboard-heading .episode-action { flex-shrink: 0; }
+.soundboard-list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px; }
+.soundboard-row { display: flex; gap: 12px; align-items: stretch; padding: 14px; border: 1px solid #ffffff20; background: #ffffff04; border-radius: 12px; transition: border-color .15s, background .15s; }
+.soundboard-row.is-dragging { opacity: .45; }
+.soundboard-row.is-drop-target { border-color: #ffdb78; background: #ffdb7814; }
+.soundboard-drag { width: 30px; align-self: stretch; border: 0; border-radius: 6px; background: transparent; color: #a9acbe; cursor: grab; font-size: 25px; }
+.soundboard-drag:active { cursor: grabbing; }
+.soundboard-details { flex: 1; min-width: 0; display: grid; gap: 7px; }
+.soundboard-name-label { color: #c4c6d5; font-size: 12px; font-weight: 700; }
+.soundboard-name { width: 100%; min-width: 0; box-sizing: border-box; padding: 10px 12px; border: 1px solid #4d4f60; border-radius: 7px; background: #101118; color: #f3f3fa; font: inherit; }
+.soundboard-name:focus-visible, .soundboard-drag:focus-visible, .soundboard-small-action:focus-visible { outline: 2px solid #ffdb78; outline-offset: 3px; }
+.soundboard-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #9698aa; font-size: 12px; }
+.soundboard-row-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-top: 3px; }
+.soundboard-row-actions .episode-action { margin-right: auto; }
+.soundboard-small-action { min-width: 34px; min-height: 34px; border: 1px solid #4d4f60; border-radius: 7px; background: #ffffff08; color: #e2e3ed; cursor: pointer; font-size: 19px; }
+.soundboard-remove { color: #ffaaa2; }
+.soundboard-small-action:hover:not(:disabled), .soundboard-drag:hover:not(:disabled) { background: #ffffff15; }
+.soundboard-list button:disabled, .soundboard-list input:disabled { cursor: default; opacity: .45; }
+.soundboard-empty { padding: 28px 14px; text-align: center; color: #9698aa; border: 1px dashed #4d4f60; border-radius: 12px; }
+.soundboard-availability { padding: 12px 14px; color: #ffdb78; border: 1px solid #ffdb7833; border-radius: 9px; background: #ffdb7814; }
+.soundboard-feedback { min-height: 1.4em; }
+@media (max-width: 520px) { .soundboard-heading { align-items: flex-start; flex-direction: column; } .soundboard-row { gap: 6px; padding: 10px; } }

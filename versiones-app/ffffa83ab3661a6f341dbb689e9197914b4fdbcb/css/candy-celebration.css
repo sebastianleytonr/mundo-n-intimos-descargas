@@ -1,0 +1,236 @@
+.gracias-candy {
+  z-index: 102;
+  background:
+    radial-gradient(ellipse at 50% 55%, #ffae99 0%, #ec648e 32%, #9c326e 65%, #50204f 100%);
+  animation: candy-curtain var(--screen-duration) linear both;
+}
+
+.gracias-candy::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background:
+    radial-gradient(circle at 14% 19%, #ffdaab80 0 .34cqh, transparent .42cqh),
+    radial-gradient(circle at 83% 23%, #fff1d880 0 .43cqh, transparent .53cqh),
+    radial-gradient(circle at 28% 30%, #fff1d880 0 .23cqh, transparent .33cqh),
+    radial-gradient(circle at 72% 12%, #ffdaab88 0 .26cqh, transparent .36cqh),
+    radial-gradient(circle at 91% 43%, #ffd4a780 0 .25cqh, transparent .35cqh),
+    radial-gradient(circle at 8% 48%, #ffdaab80 0 .44cqh, transparent .54cqh),
+    radial-gradient(circle at 50% 15%, #ffd4a780 0 .3cqh, transparent .4cqh);
+}
+
+.candy-floor {
+  position: absolute;
+  inset: 64% -12% -32%;
+  border-radius: 50% 50% 0 0 / 22% 22% 0 0;
+  background:
+    radial-gradient(ellipse at 50% 11%, #ffe2ab85 0%, transparent 54%),
+    repeating-linear-gradient(115deg, transparent 0 5cqh, #ffb5ca30 5cqh 8cqh),
+    linear-gradient(#eb779a, #873168 73%);
+  box-shadow: inset 0 .7cqh 0 #ffbcba6b, 0 -1.2cqh 8cqh #fbd09b45;
+}
+
+.candy-spotlight {
+  position: absolute;
+  inset: 0 12%;
+  background: conic-gradient(from 148deg at 50% -19%, transparent, #ffe6af60 10deg 55deg, transparent 65deg);
+  mask-image: linear-gradient(black, #0008 75%, transparent 95%);
+  opacity: .16;
+  animation: candy-stage-lights 3.6s ease-in-out 3.4s forwards;
+}
+
+.candy-kirby {
+  position: absolute;
+  left: 34%;
+  bottom: 20%;
+  width: min(47cqh, 30cqw);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  animation: candy-kirby-path var(--screen-duration) ease-in-out both;
+}
+
+.candy-kirby::before {
+  position: absolute;
+  inset: auto 8% -1%;
+  height: 17%;
+  border-radius: 50%;
+  background: #65284f66;
+  filter: blur(1.3cqh);
+  content: "";
+}
+
+.candy-kirby .kirby-sprite {
+  position: absolute;
+  inset: 0;
+  background-image: var(--candy-sprite);
+  transform-origin: 50% 92%;
+  animation: candy-kirby-pose var(--screen-duration) steps(1, end) both,
+    candy-kirby-move var(--screen-duration) ease-in-out both;
+}
+
+.candy-treat {
+  position: absolute;
+  top: 54%;
+  left: 72%;
+  display: flex;
+  align-items: center;
+  width: min(57cqh, 35cqw);
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2.4cqh 1.9cqh #5b204f64);
+  animation: candy-swallow var(--screen-duration) linear both;
+}
+
+.candy-center {
+  z-index: 1;
+  width: 52%;
+  flex: 0 0 52%;
+  aspect-ratio: 1.08;
+  border-radius: 48%;
+  background:
+    radial-gradient(ellipse at 29% 19%, #fffef8e0 0%, #fff3db67 17%, transparent 33%),
+    radial-gradient(ellipse at 47% 26%, transparent 10%, #8a153d60 95%),
+    repeating-conic-gradient(from 30deg, #fe647f 0 31deg, #d73d73 43deg, #ffb483 55deg, #fff2c7 69deg, #ffdaa6 79deg, #fe647f 90deg);
+  box-shadow: inset 0 .35cqh .7cqh #fff6cccf, inset 0 -1.1cqh 2.9cqh #a7295e8f;
+}
+
+.candy-twist {
+  width: 28%;
+  flex: 0 0 28%;
+  aspect-ratio: 1;
+  margin-right: -4%;
+  clip-path: polygon(0 8%, 20% 0, 100% 36%, 100% 67%, 15% 100%, 0 92%, 14% 63%, 6% 47%, 15% 31%);
+  background:
+    linear-gradient(12deg, #ab2763, transparent 31% 58%, #fff8e880 72%, transparent 85%),
+    conic-gradient(from 234deg at 100% 50%, #ec598b, #fff3c1 15deg, #ed6b9b 24deg, #fa96b5 38deg, #e34982 53deg, #ffdeb4 62deg, #ed6299 83deg);
+}
+
+.candy-twist:last-child { margin: 0 0 0 -4%; transform: scaleX(-1); }
+
+.candy-wind {
+  position: absolute;
+  top: 58.7%;
+  left: 41.2%;
+  z-index: 2;
+  width: 6cqw;
+  height: .64cqh;
+  border-radius: 100%;
+  background: linear-gradient(90deg, #fffbdf, #ffeed6be 37%, transparent 100%);
+  animation: candy-wind .58s cubic-bezier(.42, .04, .92, .72) var(--delay) 2 both;
+}
+
+.candy-gulp {
+  position: absolute;
+  z-index: 2;
+  left: 41.2%;
+  top: 58.7%;
+  width: 9cqh;
+  aspect-ratio: 1;
+  border: .7cqh solid #fff6c4;
+  border-radius: 50%;
+  box-shadow: 0 0 2cqh #ffdb8a;
+  animation: candy-gulp .43s ease-out 3s both;
+}
+
+.candy-fireworks { position: absolute; inset: 0; }
+.candy-confetti {
+  position: absolute;
+  left: var(--x);
+  top: 5%;
+  width: calc(var(--size) * .62);
+  height: var(--size);
+  border-radius: .2cqh;
+  background: var(--color);
+  animation: candy-confetti 2.18s ease-out var(--delay) both;
+}
+.candy-confetti:nth-child(3n) { border-radius: 50%; }
+
+.candy-thanks {
+  position: absolute;
+  inset: 13% 0 auto;
+  text-align: center;
+  color: #fff2c3;
+  font: 900 min(12.5cqh, 8cqw)/1.1 "Arial Black", system-ui, sans-serif;
+  letter-spacing: -.055em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .95cqh #862658;
+  text-shadow: 0 .5cqh #862658, 0 1.03cqh #ff8e9a, 0 1.5cqh 4cqh #57254c8c;
+  animation: candy-title .58s cubic-bezier(.14, .66, .31, 1.17) 7s both;
+}
+
+@keyframes candy-curtain { 0%, 100% { opacity: 0; } 4%, 95% { opacity: 1; } }
+@keyframes candy-stage-lights { 0% { opacity: .16; } 13%, 55% { opacity: .76; } 100% { opacity: 1; } }
+
+/* Entrada, absorción (1,7–3,02 s), ocho pasos de baile desde 3,4 s y el saludo en 7 s. */
+@keyframes candy-kirby-path {
+  0% { left: -17%; }
+  13%, 32% { left: 34%; }
+  35.42%, 49.48%, 68.23%, 100% { left: 50%; }
+  40.10%, 54.17% { left: 43%; }
+  44.79%, 58.85% { left: 57%; }
+  63.54% { left: 46%; }
+}
+
+@keyframes candy-kirby-pose {
+  0%, 35.42%, 100% { background-position: 0 0; }
+  15.6% { background-position: 50% 0; }
+  17.71% { background-position: 100% 0; }
+  31.46% { background-position: 0 100%; }
+}
+
+@keyframes candy-kirby-move {
+  0% { transform: translateY(-26%) rotate(-20deg); }
+  8% { transform: translateY(-22%) rotate(12deg); }
+  13% { transform: scale(1.1, .9); }
+  15.6% { transform: none; }
+  17.71% { transform: scale(1.075, .98); }
+  30.9% { transform: scale(1.13, .99); }
+  32% { transform: scale(1.22, 1.13); }
+  34% { transform: scale(1.11, .87); }
+  35.42%, 49.48%, 68.23% { transform: translateY(-24%) rotate(1deg); }
+  40.10%, 54.17% { transform: translateY(-3%) rotate(-23deg) scale(.94, 1.03); }
+  44.79%, 58.85% { transform: translateY(-3%) rotate(23deg) scale(.94, 1.03); }
+  61.19% { transform: translateY(-27%) rotateY(180deg) rotate(-12deg); }
+  63.54% { transform: translateY(-2%) rotateY(360deg) rotate(-8deg); }
+  73%, 100% { transform: none; }
+  75% { transform: scale(1.07, .95); }
+  80% { transform: translateY(-3%) rotate(4deg); }
+  86% { transform: rotate(-3deg); }
+}
+
+@keyframes candy-swallow {
+  0%, 5% { opacity: 0; transform: translate(20cqw, -62%) rotate(27deg) scale(.8); }
+  15% { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg); }
+  17.71% { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg); animation-timing-function: cubic-bezier(.63, .06, .93, .52); }
+  30% { opacity: 1; transform: translate(calc(-50% - 27.4cqw), calc(-50% + 4.2cqh)) rotate(-119deg) scale(.30); }
+  31.46%, 100% { opacity: 0; transform: translate(calc(-50% - 30.8cqw), calc(-50% + 4.7cqh)) rotate(-166deg) scale(.025); }
+}
+
+@keyframes candy-wind {
+  0% { opacity: 0; transform: translate(var(--reach), var(--drift)) rotate(var(--tilt)) scale(.62); }
+  32% { opacity: .85; }
+  100% { opacity: 0; transform: translate(0, 0) scale(.2); }
+}
+@keyframes candy-gulp {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.15); }
+  18% { opacity: .9; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.7); }
+}
+@keyframes candy-confetti {
+  0% { opacity: 0; transform: translateY(-7cqh) rotate(0); }
+  12%, 60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift), 84cqh) rotate(var(--spin)); }
+}
+@keyframes candy-title {
+  0% { opacity: 0; transform: translateY(20%) scale(.64); }
+  100% { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .candy-kirby { left: 40%; animation: none; }
+  .candy-kirby .kirby-sprite { animation-name: candy-kirby-pose; }
+  .candy-treat { animation-name: candy-treat-fade; }
+  .candy-wind, .candy-gulp, .candy-fireworks { display: none; }
+  .candy-thanks { animation-name: candy-title-fade; }
+  @keyframes candy-treat-fade { 0%, 5%, 31.46%, 100% { opacity: 0; } 15%, 29% { opacity: 1; } }
+  @keyframes candy-title-fade { from { opacity: 0; } to { opacity: 1; } }
+}

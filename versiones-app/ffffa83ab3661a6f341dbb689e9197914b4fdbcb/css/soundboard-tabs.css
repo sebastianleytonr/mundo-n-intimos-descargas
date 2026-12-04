@@ -1,0 +1,6 @@
+.soundboard-tabs { display: flex; gap: 6px; min-width: 0; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px 3px 9px; margin: 0 -3px 7px; scrollbar-width: thin; scrollbar-color: #666a7b transparent; }
+.soundboard-tabs[hidden] { display: none; }
+.soundboard-folder-tab { flex: 0 0 auto; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid #54586b; border-radius: 6px; padding: 7px 11px; background: #171923; color: #c7cbdc; font: inherit; font-size: 12px; cursor: pointer; }
+.soundboard-folder-tab:hover { border-color: #ffdb78; color: #fff; }
+.soundboard-folder-tab[aria-selected="true"] { color: #ffdb78; background: #ffdb7818; border-color: #ffdb78; }
+.soundboard-folder-tab:focus-visible { outline: 2px solid #ffdb78; outline-offset: 2px; }

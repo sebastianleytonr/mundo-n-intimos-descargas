@@ -1,0 +1,136 @@
+/* Presentación compacta exclusiva del control. Los paneles compartidos con la
+   escena conservan allí sus estilos y todas las acciones mantienen su tamaño útil. */
+:root { font-size: 13px; }
+button, input { min-width: 0; }
+.remote-header { flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px; }
+.eyebrow { margin-bottom: 2px; font-size: 9px; letter-spacing: .12em; }
+h1 { font-size: 18px; }
+.connection { max-width: 170px; font-size: 10px; overflow-wrap: anywhere; }
+.remote-columns { gap: 8px; padding: 10px; }
+.remote-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.remote-tabs button { min-height: 32px; padding: 6px 4px; border-radius: 6px; font-size: 11px; overflow-wrap: anywhere; }
+.remote-media-tabs, .remote-media-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.remote-media-tabs { margin-bottom: 10px; }
+#remote-panel-scene-media button {
+  min-height: 30px; padding: 4px 8px; border: 1px solid #525569; border-radius: 6px;
+  background: #222432; color: #eeeef3; font-size: 11px;
+}
+#remote-panel-scene-media button:hover:enabled { border-color: #ffdb78; }
+#remote-panel-scene-media button:is([aria-selected="true"], [aria-pressed="true"], .remote-media-add) {
+  background: #ffdb7814; color: #ffdb78; border-color: #ffdb786b;
+}
+.remote-media-current { margin: 0 0 10px; padding: 7px 8px; border: 1px solid #ffffff20; border-radius: 6px; }
+.remote-media-current p { margin: 0 0 5px; color: #b7bac8; font-size: 11px; overflow-wrap: anywhere; }
+.remote-media-current strong { color: #fff0cf; margin-inline-start: 4px; }
+.remote-media-empty { margin: 8px 0 0; color: #aeb2c5; font-size: 11px; }
+.remote-media-list { display: grid; gap: 4px; padding: 0; margin: 8px 0 0; list-style: none; }
+.remote-media-list:empty { margin: 0; }
+.remote-media-list li { display: flex; gap: 4px; }
+.remote-media-show { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; text-align: left; }
+.remote-media-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#remote-media-feedback { white-space: pre-line; overflow-wrap: anywhere; }
+.remote-section { padding: 10px; border-radius: 8px; }
+.section-heading { margin-bottom: 8px; }
+h2 { font-size: 14px; }
+.section-note { display: inline; text-align: right; font-size: 10px; }
+.camera-intro { margin: 0 0 10px; line-height: 1.4; }
+.search-label { margin-bottom: 4px; }
+#sound-search, #animation-search { padding: 7px 8px; margin-bottom: 8px; }
+.sound-section .soundboard-tabs { gap: 4px; padding-bottom: 6px; margin-bottom: 4px; }
+.sound-section .soundboard-folder-tab { padding: 6px 8px; font-size: 11px; }
+.sound-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 46px; gap: 5px; height: clamp(144px, calc(100dvh - 330px), 403px); padding-right: 3px; scrollbar-width: thin; }
+.sound-pad { gap: 5px; padding: 6px 7px; border-radius: 6px; }
+.sound-pad-icon { font-size: 10px; }
+.sound-pad-label { font-size: 11px; line-height: 1.35; }
+.stop-sounds { min-height: 32px; margin-top: 8px; padding: 6px; font-size: 12px; }
+.feedback { min-height: 0; margin-top: 6px; font-size: 11px; }
+.feedback:empty { margin: 0; }
+footer { padding: 8px 12px; font-size: 10px; }
+
+/* Cámaras y bibliotecas: participantes arriba y opciones en dos columnas. */
+.remote-cameras { gap: 8px; }
+.remote-camera-notice { padding: 7px 8px; }
+.remote-camera-selector { gap: 4px; }
+.remote-camera-trigger { flex-direction: row; align-items: center; gap: 6px; padding: 7px 6px; border-radius: 6px; }
+.remote-camera-mark { width: 21px; height: 24px; border-radius: 5px; font-size: 10px; }
+.remote-camera-labels { gap: 2px; }
+.remote-camera-name { font-size: 11px; line-height: 1.3; }
+.remote-camera-summary { font-size: 10px; }
+.remote-camera-options { padding: 8px; border-radius: 7px; }
+.remote-camera-options-title { font-size: 12px; }
+.remote-camera-clear { padding-top: 7px; }
+.remote-camera-choice { min-height: 32px; padding: 6px 7px; font-size: 11px; }
+.remote-camera-feedback { padding: 6px 0; font-size: 11px; }
+.remote-camera-feedback:empty { padding: 0; }
+.remote-camera-intensity { padding-top: 8px; }
+.remote-camera-intensity-control { gap: 4px; }
+.remote-camera-catalog { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 8px; }
+.remote-camera-group-title { padding: 8px 1px; }
+.remote-camera-choices { gap: 4px; padding-bottom: 8px; max-height: 180px; }
+.remote-image-catalog, .remote-image-instances { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.remote-image-catalog { margin-bottom: 10px; }
+.remote-image-catalog .remote-camera-choice { padding: 8px; min-height: 40px; }
+.remote-certificate-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px; }
+.remote-image-catalog .remote-certificate-delete { color: #ffb6ae; font-size: 11px; }
+@media (max-width: 480px) { #remote-certificates .remote-image-catalog { grid-template-columns: minmax(0, 1fr); } }
+.remote-image-instances { margin-top: 6px; }
+.remote-image-clear { margin-top: 8px; max-width: 100%; }
+#remote-certificates .remote-camera-feedback, #remote-images .remote-camera-feedback { min-height: 0; }
+.remote-certificate-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; margin: 0 0 10px; padding: 8px; }
+.remote-certificate-question { font-size: 12px; }
+
+/* La edición, las cámaras y los avisos aparecen debajo de la fila principal. */
+.screen-animation-card { grid-template-columns: 26px minmax(0, 1fr); gap: 6px; padding: 4px 7px; margin: 4px 0; border-radius: 7px; }
+.screen-animation-emblem { width: 26px; font-size: 21px; }
+.animation-card-body { min-width: 0; }
+.animation-card-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px; min-height: 26px; }
+.screen-animation-card .animation-name-heading { display: block; margin: 0; font-size: 13px; line-height: 1.35; }
+.animation-name-pencil { width: 24px; height: 24px; padding: 4px; margin-inline-start: 2px; vertical-align: middle; }
+.animation-scope { display: inline-block; max-width: 100%; margin: 0 0 0 3px; vertical-align: middle; font-size: 11px; font-weight: 400; }
+.screen-animation-actions { flex-wrap: nowrap; align-items: center; gap: 3px; }
+.screen-animation-actions button { min-width: 28px; min-height: 26px; padding: 3px 6px; text-align: center; }
+.screen-animation-actions button:first-child { color: #ffedbc; border-color: #f5db8f60; background: #f5db8f12; }
+.screen-animation-actions [aria-expanded="true"] { box-shadow: inset 0 -2px #f5db8f; }
+.animation-name-editor { margin: 4px 0 0; gap: 4px; }
+.animation-name-editor input { min-width: 80px; padding: 6px; }
+.screen-animation-card p { margin: 0; padding: 0; font-size: 11px; line-height: 1.4; }
+.screen-animation-card .animation-name-feedback, .screen-animation-card .remote-camera-feedback:not(:empty) { margin: 4px 0 0; }
+.animation-streamers { grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr)); gap: 4px; margin-top: 4px; }
+.animation-streamer .remote-camera-choice { min-height: 28px; padding: 4px 6px; }
+.animation-camera-stop { width: 28px; }
+
+/* Ajustes solo visuales de los paneles que también se usan en la escena. */
+.instant-intro, .instant-episode, .instant-filename { margin-bottom: 8px; font-size: 11px; }
+.instant-upload { gap: 6px 8px; padding: 8px; margin-bottom: 10px; }
+.instant-panel button { min-height: 32px; padding: 6px 8px; font-size: 11px; }
+.instant-drop-help { font-size: 11px; }
+.instant-editor { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.instant-preview-column { max-width: none; width: 100%; min-width: 0; }
+.instant-help { margin: 6px 0 0; font-size: 10px; }
+.instant-position-controls, .instant-crop-controls { gap: 0 10px; }
+.instant-slider-row { margin-bottom: 7px; }
+.instant-slider-row input { min-height: 24px; }
+.instant-crop-heading { margin: 4px 0 7px; }
+.instant-actions { gap: 5px; }
+.instant-panel .instant-place { font-size: 12px; }
+.instant-placed { margin-top: 10px; padding-top: 8px; }
+.instant-placed-row { flex-wrap: wrap; gap: 5px; padding: 5px 0; }
+.instant-placed-name { flex-basis: 100%; font-size: 11px; }
+.instant-feedback { margin-top: 8px; font-size: 11px; }
+.instant-feedback:empty { margin: 0; }
+
+@media (max-width: 379px) {
+  .remote-header { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .connection { max-width: none; }
+  .sound-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .remote-camera-trigger { flex-direction: column; align-items: flex-start; }
+}
+@media (min-width: 720px) {
+  .remote-tabs { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+  .sound-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .remote-camera-catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+  .instant-editor { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 12px; }
+}
+@media (min-width: 960px) {
+  .sound-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}

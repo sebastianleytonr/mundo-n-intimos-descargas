@@ -1,0 +1,54 @@
+.smash-scene-shade { position: absolute; z-index: 100; inset: 0; background: rgb(5 8 18 / 30%); opacity: 0; pointer-events: none; }
+.smash-reveal-stage { position: absolute; z-index: 101; inset: 0; overflow: hidden; pointer-events: none; }
+.smash-prop, .smash-actor, .smash-card-copy, .smash-fragment { position: absolute; }
+.smash-card-copy, .smash-fragment { z-index: 1; container-type: size; }
+.smash-actor { z-index: 4; filter: drop-shadow(1px 2px 0 #24233888); }
+.smash-avatar, .smash-avatar svg, .smash-prop svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.smash-prop { z-index: 5; }
+.smash-avatar { transform-origin: 50% 50%; }
+.mario-pose, .link-pose, .zelda-pose { visibility: hidden; }
+.zelda-bow { filter: drop-shadow(0 0 .5px #ffdd83); }
+.link-sword { transform-box: view-box; transform-origin: 79.1667% 58.3333%; }
+.smash-actor[data-fighter="bowser"] .bowser-fire-mouth { visibility: visible; }
+.smash-preview { display: block; width: 62px; height: 62px; }
+.smash-preview svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.kirby-sprite { display: block; width: 100%; height: 100%; background: url("../assets/reveals/kirby.webp") 0 0 / 300% 200% no-repeat; }
+.kirby-sprite[data-pose="ready"] { background-position: 50% 0; }
+.kirby-sprite[data-pose="inhale"] { background-position: 100% 0; }
+.kirby-sprite[data-pose="puffed"] { background-position: 0 100%; }
+.kirby-sprite[data-pose="spit"] { background-position: 50% 100%; }
+.kirby-sprite[data-pose="star"] { background-position: 100% 100%; }
+.smash-actor[data-fighter="kirby"] { transform-origin: 50% 94%; filter: drop-shadow(0 .16cqw .18cqw #260e3860); }
+.smash-actor[data-fighter="kirby"] .smash-avatar { position: relative; }
+.smash-actor[data-fighter="kirby"] .smash-sprite { position: relative; transform-origin: 50% 94%; }
+.kirby-mount { position: absolute; width: 116%; height: 86%; left: -8%; top: 56%; transform: rotate(-10deg); }
+.kirby-shot { position: absolute; z-index: 5; filter: drop-shadow(0 0 .45cqw #ffcf7599); }
+.kirby-shot[hidden] { display: none; }
+.kirby-magic { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; }
+.cast-sprite { display: block; width: 100%; height: 100%; background: 0 0 / 300% 100% no-repeat; }
+.cast-sprite[data-pose="attack"] { background-position: 50% 0; }
+.cast-sprite[data-pose="finish"] { background-position: 100% 0; }
+.cast-performance { width: 100%; height: 100%; transform-origin: 50% 87%; }
+.cast-performance .cast-sprite { transform-origin: 50% 87%; animation: cast-breathe 1.55s ease-in-out infinite alternate; }
+.smash-actor:has(.cast-performance) { filter: drop-shadow(0 .12cqw .14cqw #170e2999); }
+@keyframes cast-breathe { from { transform: scale(1,1); } to { transform: translateY(-1.3%) scale(.993,1.016); } }
+.cast-effects { position: absolute; z-index: 3; inset: 0; width: 100%; height: 100%; }
+.cast-prop { display: grid; place-items: center; container-type: size; }
+.cast-object-art, .cast-magic-art { display: block; background-repeat: no-repeat; }
+.cast-object-art { width: min(100cqw, calc(100cqh * var(--prop-aspect))); aspect-ratio: var(--prop-aspect); background-image: url("../assets/reveals/props.webp"); background-size: 300% 900%; filter: drop-shadow(0 1.4cqh 1.6cqh rgb(22 11 32 / .4)); }
+.cast-magic-art { width: 100%; height: 100%; background-image: url("../assets/reveals/magic.webp"); background-size: 300% 300%; }
+.cast-guest-object { background-image: url("../assets/reveals/guest-props.webp"); background-size: 300% 400%; }
+.cast-prop:has([data-art="rising-flame"]) { z-index: 2; }
+.cast-magic-art[data-art="rising-flame"] { width: 100cqh; height: 100cqw; transform: rotate(-90deg); }
+.cast-roller { width: 100%; height: 100%; object-fit: contain; }
+.cast-prop:has([data-art="wave"],[data-art="foam"],[data-art="boat"],[data-art="bike"]) { z-index: 2; }
+.cast-magic-art:is([data-art="sun"],[data-art="orb"],[data-art="lightning"],[data-art="bolt"]) { filter: drop-shadow(0 0 4cqh var(--cast-color)); }
+.smash-reveal-stage[data-character="smash-samus"] [data-art="orb"] { filter: hue-rotate(-40deg) drop-shadow(0 0 3cqh #65ffe8); }
+.smash-reveal-stage[data-character="smash-ness"] [data-art="orb"] { filter: hue-rotate(30deg) drop-shadow(0 0 5cqh #8cacff); }
+.smash-reveal-stage[data-character="smash-lucas"] [data-art="ice"] { width: 100%; height: 100%; opacity: .85; }
+.smash-catalog-heading { margin: 24px 0 12px; }
+.smash-catalog-heading h3 { margin-bottom: 8px; font-size: 18px; }
+.smash-entry-label { display: block; color: #d5c0ff; }
+.smash-caption { position: absolute; z-index: 7; box-sizing: border-box; padding: .7cqw 1cqw; border: 2px solid #397fce; border-radius: 12px; background: #fff3c9; box-shadow: 0 3px 0 #1a3d70; color: #173d76; font: 700 clamp(12px, 1.4cqw, 24px)/1.2 "Rajdhani", "Segoe UI", sans-serif; text-align: center; overflow-wrap: anywhere; }
+.smash-caption::after { content: ""; position: absolute; left: 24px; bottom: -10px; width: 14px; height: 14px; border-right: 2px solid #397fce; border-bottom: 2px solid #397fce; background: #fff3c9; transform: rotate(45deg); }
+.smash-caption-below::after { top: -9px; bottom: auto; transform: rotate(225deg); }

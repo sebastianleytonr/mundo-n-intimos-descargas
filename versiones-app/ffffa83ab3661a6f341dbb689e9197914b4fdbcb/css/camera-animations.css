@@ -1,0 +1,40 @@
+/* El marco fija el recorte; encuadrar el video no mueve esta capa. */
+.camera-area:has(> .camera-gameplay-video) { container-type: size; }
+.camera-gameplay-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; background: #080b10; pointer-events: none; opacity: var(--gameplay-mix, 0); }
+.camera-window.is-gameplay-inset {
+  /* El destino es la esquina de la partida 16:9, descontando sus bandas. */
+  --mix: var(--gameplay-mix, 0);
+  --gameplay-x: calc(-2% - max(0px, (100cqw - 100cqh * 16 / 9) / 2));
+  --gameplay-y: calc(-3% - max(0px, (100cqh - 100cqw * 9 / 16) / 2));
+  transform-origin: bottom right;
+  transform: translate(calc(var(--mix) * var(--gameplay-x)), calc(var(--mix) * var(--gameplay-y))) scale(calc(1 - .70 * var(--mix)));
+  background: rgb(16 19 25 / var(--mix));
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), var(--mix)), 0 4px 14px rgb(0 0 0 / calc(.7 * var(--mix)));
+}
+.camera-animation-layer { position: absolute; inset: 0; z-index: 4; overflow: hidden; border-radius: inherit; pointer-events: none; user-select: none; contain: layout paint; container-type: size; }
+.camera-animation-walker { position: absolute; left: -55%; bottom: 5%; height: 78%; aspect-ratio: 616 / 709; animation: camera-sofi-travel 8s linear both; }
+.camera-animation-character { display: block; width: 100%; height: 100%; object-fit: contain; transform-origin: 50% 95%; filter: drop-shadow(0 2px 3px #0005); animation: camera-sofi-waddle .44s ease-in-out infinite; }
+.camera-animation-particle { position: absolute; display: block; opacity: 0; font: var(--size) / 1 "Segoe UI Emoji", "Apple Color Emoji", sans-serif; filter: drop-shadow(0 2px 3px #6c123766); animation: camera-sofi-love 1.8s ease-out var(--delay) both; }
+.camera-animation-particle.is-heart { color: #ff5993; text-shadow: 0 0 8px #ff83b577; }
+@keyframes camera-sofi-travel {
+  0% { left: -55%; transform: translateX(-50%); }
+  28%, 66% { left: 40%; transform: translateX(-50%); }
+  100% { left: 155%; transform: translateX(-50%); }
+}
+@keyframes camera-sofi-waddle {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  25%, 75% { transform: translateY(-3%) rotate(0deg); }
+  50% { transform: translateY(0) rotate(8deg); }
+}
+@keyframes camera-sofi-love {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.25) rotate(var(--tilt)); }
+  18% { opacity: 1; }
+  35% { transform: translate(calc(-50% + var(--drift-x) * .25), calc(-50% + var(--drift-y) * .25)) scale(1.1) rotate(var(--tilt)); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--drift-x)), calc(-50% + var(--drift-y))) scale(.8) rotate(0deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .camera-animation-character { animation-duration: .8s; }
+  @keyframes camera-sofi-waddle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+  .camera-animation-particle { --drift-x: 0cqw !important; --drift-y: -8cqh !important; }
+}
