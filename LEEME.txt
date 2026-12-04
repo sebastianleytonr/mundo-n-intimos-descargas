@@ -16,8 +16,8 @@ CONSERVÁ LA CARPETA COMPLETA
 Conservá todas las carpetas y extraé el ZIP completo antes de abrir index.html.
 
 ACTUALIZACIONES
-Con Internet y el permiso de carpeta activo, abrir index.html comprueba si hay
-una nueva versión y la aplica antes de cargar el episodio. Si la descarga falla
+Con Internet, index.html comprueba si hay una nueva versión al abrirse con
+permiso de carpeta o después de autorizar. Si la descarga falla
 o elegís abrir con la versión instalada, la escena arranca con la última copia
 completa. Volvé a abrir la aplicación para reintentar. La carpeta versiones-app
 contiene los archivos de la aplicación.
