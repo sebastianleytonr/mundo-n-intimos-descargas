@@ -128,7 +128,9 @@ window.AppUpdate = (() => {
       if (!installed || installed.sequence < current.sequence) return false;
       if (installed.sequence > current.sequence) return true;
       if (installed.revision !== current.revision) return false;
-      const manifestBytes = await getBytes(channel, 512 * 1024, AbortSignal.timeout(3500));
+      const manifestUrl = new URL(channel);
+      manifestUrl.searchParams.set("t", String(Date.now()));
+      const manifestBytes = await getBytes(manifestUrl, 512 * 1024, AbortSignal.timeout(3500));
       const manifest = validateManifest(JSON.parse(decoder.decode(manifestBytes)));
       if (manifest.sequence <= current.sequence || manifest.revision === current.revision) return false;
 
