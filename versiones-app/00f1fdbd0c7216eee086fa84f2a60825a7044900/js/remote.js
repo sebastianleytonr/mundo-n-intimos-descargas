@@ -148,12 +148,19 @@
     });
   }
   const cameras = RemoteCameraPanel.start(document.querySelector("#remote-cameras"), { send: command });
+  const powerfulEffects = RemoteCameraPanel.start(document.querySelector("#remote-powerful-effects"), { send: command, powerful: true });
   const certificates = RemoteImagePanel.start(document.querySelector("#remote-certificates"), {
     category: "certificates", send: command, editorMount: document.querySelector("#remote-custom-certificate"),
   });
   const images = RemoteImagePanel.start(document.querySelector("#remote-images"), { category: "my-images", send: command });
   const screenAnimations = RemoteScreenAnimations.start(document.querySelector("#remote-screen-animations"), { send: command });
-  const updateCameras = state => { cameras.update(state); certificates.update(state); images.update(state); screenAnimations.update(state); };
+  function updateCameras(state) {
+    cameras.update(state);
+    powerfulEffects.update(state);
+    certificates.update(state);
+    images.update(state);
+    screenAnimations.update(state);
+  }
   const navigation = RemoteTabs.start(document.querySelector(".remote-tabs"));
   const instantImage = InstantImagePanel.start(document.querySelector("#remote-instant-image"), { send: value => command(value, "instant-image-command") });
   const sceneMedia = window.RemoteSceneMedia?.start(document.querySelector("#remote-panel-scene-media"), {
@@ -167,6 +174,7 @@
     connection.dataset.state = value ? "connected" : "disconnected";
     connection.textContent = value ? "● Conectado a la escena" : "Escena desconectada · Abrí el control desde el icono junto a la tuerca.";
     cameras.setConnected(value);
+    powerfulEffects.setConnected(value);
     certificates.setConnected(value);
     images.setConnected(value);
     screenAnimations.setConnected(value);

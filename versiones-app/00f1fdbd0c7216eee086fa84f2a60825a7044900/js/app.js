@@ -626,67 +626,84 @@ function registerEpisodeFeatures() {
     },
   });
   if (window.CameraFilters) {
-    // Una versión anterior puede abrir un episodio con un filtro aún desconocido.
-    // Se muestra el video original, pero su ID se conserva hasta elegir otro.
     const ids = EpisodeLayouts.cameraIds;
-    const futureFilters = ids.map(() => null);
-    const captureFilters = () => compactValues(ids.map(id => futureFilters[id - 1] ?? CameraFilters.get(id).selected), filter => filter === "none");
+    let extraFields = {};
+    const captureFilters = () => compactValues(ids.map(id => CameraFilters.captureEffect(id)?.id ?? "none"), filter => filter === "none");
     const captureIntensity = () => compactValues(ids.map(id => CameraFilters.get(id).intensity), intensity => intensity === 1);
-    const selectionSnapshot = () => JSON.stringify([captureFilters(), captureIntensity()]);
-    let lastSelection = selectionSnapshot();
-    let restoringFilters = false;
+    const captureEffects = () => ({
+      ...extraFields, version: 2,
+      cameras: compactValues(ids.map(id => {
+        const effect = CameraFilters.captureEffect(id);
+        return effect ? [effect] : [];
+      }), records => !records.length),
+    });
+    const restoreCamera = (id, effect, intensity) => {
+      // La selección cambia antes de la primera captura o carga de recursos.
+      CameraFilters.restoreEffect(id, effect, intensity).catch(error => console.warn("No se pudo reactivar el filtro de la cámara", id, error));
+    };
+    const isRetired = id => /^(?:costume|model|headwear)-/.test(id);
+    const cameraList = value => Array.isArray(value) && value.length >= 3 && value.length <= ids.length;
+    const validId = value => typeof value === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(value);
+    function invalidEffects() {
+      throw Object.assign(new Error("No se pudieron leer los efectos guardados."), { code: "INVALID_STATE" });
+    }
     GlobalSave.register("cameraFilters", {
       defaultValue: ["none", "none", "none"],
       capture: captureFilters,
       restore(value) {
-        if (!Array.isArray(value) || value.length < 3 || value.length > ids.length || value.some(filter => typeof filter !== "string")) return;
-        const knownFilters = new Set(CameraFilters.list().map(filter => filter.id));
-        restoringFilters = true;
-        try {
-          ids.forEach((id, index) => {
-            const filter = value[index] ?? "none";
-            futureFilters[index] = knownFilters.has(filter) ? null : filter;
-            const selected = futureFilters[index] === null ? filter : "none";
-            if (CameraFilters.get(id).selected === selected) return;
-            // La selección es durable; cargar el motor del filtro puede continuar después.
-            Promise.resolve(CameraFilters.set(id, selected)).catch(error => {
-              console.warn(`No se pudo reactivar el filtro de la cámara ${id}:`, error);
-            });
-          });
-        } finally {
-          lastSelection = selectionSnapshot();
-          restoringFilters = false;
-        }
+        if (GlobalSave.getFeatures().cameraEffectLayers) return;
+        if (!cameraList(value) || !value.every(validId)) invalidEffects();
+        ids.forEach((id, index) => {
+          const filter = value[index] ?? "none";
+          restoreCamera(id, filter === "none" || isRetired(filter) ? null : { id: filter, intensity: 1 }, 1);
+        });
       },
     });
     GlobalSave.register("cameraFilterIntensity", {
       defaultValue: [1, 1, 1],
       capture: captureIntensity,
       restore(value) {
-        if (!Array.isArray(value) || value.length < 3 || value.length > ids.length) return;
-        const amounts = value.map(CameraFilters.normalizeIntensity);
-        if (amounts.includes(null)) return;
-        restoringFilters = true;
-        try {
-          ids.forEach((id, index) => {
-            const intensity = amounts[index] ?? 1;
-            if (CameraFilters.get(id).intensity === intensity) return;
-            Promise.resolve(CameraFilters.setIntensity(id, intensity)).catch(error => {
-              console.warn(`No se pudo restaurar la intensidad de la cámara ${id}:`, error);
-            });
-          });
-        } finally {
-          lastSelection = selectionSnapshot();
-          restoringFilters = false;
-        }
+        if (GlobalSave.getFeatures().cameraEffectLayers) return;
+        if (!cameraList(value) || value.some(amount => CameraFilters.normalizeIntensity(amount) === null)) invalidEffects();
+        ids.forEach((id, index) => {
+          const intensity = CameraFilters.normalizeIntensity(value[index]) ?? 1;
+          const effect = CameraFilters.captureEffect(id);
+          restoreCamera(id, effect && { ...effect, intensity }, intensity);
+        });
       },
     });
-    CameraFilters.subscribe((id, state, change = {}) => {
-      if (!restoringFilters && change.selection) futureFilters[id - 1] = null;
-      const selection = selectionSnapshot();
-      if (selection === lastSelection) return;
-      lastSelection = selection;
-      if (!restoringFilters) GlobalSave.changed();
+    GlobalSave.register("cameraEffectLayers", {
+      defaultValue: null,
+      capture: captureEffects,
+      restore(value) {
+        if (value === null) { extraFields = {}; return; }
+        if (value.version > 2) throw Object.assign(new Error("Los efectos guardados requieren otra versión de la escena."), { code: "UNSUPPORTED_STATE_VERSION" });
+        const { version, cameras, ...extra } = value;
+        if (![1, 2].includes(version) || !cameraList(cameras)) invalidEffects();
+        for (const records of cameras) {
+          if (!Array.isArray(records) || records.length > (version === 1 ? 360 : 1)
+            || new Set(records.map(record => record?.id)).size !== records.length) invalidEffects();
+          for (const record of records) {
+            if (!validId(record?.id) || record.id === "none" || typeof record.intensity !== "number"
+              || CameraFilters.normalizeIntensity(record.intensity) === null
+              || (record.color !== undefined && (typeof record.color !== "string" || !/^#[0-9a-f]{6}$/i.test(record.color)))) invalidEffects();
+          }
+        }
+        extraFields = extra;
+        const legacyAmounts = GlobalSave.getFeatures().cameraFilterIntensity || [];
+        const available = new Set(CameraFilters.list().map(effect => effect.id));
+        ids.forEach((id, index) => {
+          // v1 combinaba efectos por orden de selección. Recuperar el último
+          // disponible junto con su intensidad, su color y sus campos adicionales.
+          const records = cameras[index] || [];
+          const effect = records.findLast(record => available.has(record.id))
+            ?? records.findLast(record => !isRetired(record.id));
+          restoreCamera(id, effect, CameraFilters.normalizeIntensity(legacyAmounts[index]) ?? 1);
+        });
+      },
+    });
+    CameraFilters.subscribe((_id, _state, change) => {
+      if (change.selection || change.intensity || change.color) GlobalSave.changed();
     });
   }
 }

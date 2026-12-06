@@ -35,7 +35,8 @@ window.RemoteCameras = (() => {
       })),
       filters: CameraFilters.list().map(item => ({
         id: item.id, label: item.label, supportsIntensity: Boolean(item.supportsIntensity),
-        category: item.id === "none" ? "none" : item.group === "custom" ? "custom" : item.category === "ornaments" || item.id === "pixel-glasses" ? "ornaments" : "effects",
+        category: item.category || (item.id === "none" ? "none" : item.group === "custom" || item.group === "powerful" ? item.group : item.id === "pixel-glasses" ? "ornaments" : "effects"),
+        ...(item.color ? { color: item.color } : {}),
       })),
       animations: window.CameraAnimations?.list() || [],
       screenAnimations: window.ScreenAnimations?.list() || [],
@@ -51,7 +52,7 @@ window.RemoteCameras = (() => {
     if (!GlobalSave.isReady()) throw new Error(getState().message);
     const id = command.cameraId;
     const activeCamera = activeCameraIds().includes(id);
-    if (["filter", "intensity", "animation", "animation-stop"].includes(command.type) && !activeCamera) throw new Error("La cámara indicada no es válida.");
+    if (["filter", "intensity", "filter-color", "animation", "animation-stop"].includes(command.type) && !activeCamera) throw new Error("La cámara indicada no es válida.");
     if (["image-remove", "image-clear"].includes(command.type) && command.cameraId !== undefined) throw new Error("Las imágenes son globales y se quitan por su copia o categoría.");
     if (["screen-animation", "screen-animation-stop"].includes(command.type) && command.cameraId !== undefined) throw new Error("Esta animación utiliza toda la pantalla, sin elegir una cámara.");
     if (command.type === "animation-rename" && command.cameraId !== undefined) throw new Error("El nombre se comparte entre todas las cámaras y episodios.");
@@ -89,9 +90,14 @@ window.RemoteCameras = (() => {
         await CameraFilters.set(id, command.value);
         break;
       case "intensity":
+        if (command.filterId !== undefined && command.filterId !== CameraFilters.get(id).selected) throw new Error("El filtro de esta cámara cambió.");
         if (!intensities.has(command.value) && !(Number.isFinite(command.value) && command.value >= 0.5 && command.value <= 1.5)) throw new Error("La intensidad indicada no es válida.");
         if (!CameraFilters.list().find(item => item.id === CameraFilters.get(id).selected)?.supportsIntensity) throw new Error("Este filtro no utiliza intensidad.");
         await CameraFilters.setIntensity(id, command.value);
+        break;
+      case "filter-color":
+        if (command.filterId !== CameraFilters.get(id).selected) throw new Error("El filtro de esta cámara cambió.");
+        await CameraFilters.setColor(id, command.filterId, command.value);
         break;
       case "image": {
         const item = ImageLibrary.list().find(entry => entry.id === command.value && categories.has(entry.category));

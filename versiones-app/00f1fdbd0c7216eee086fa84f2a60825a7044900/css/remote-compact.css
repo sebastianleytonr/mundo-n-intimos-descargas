@@ -27,6 +27,7 @@ h1 { font-size: 18px; }
 .remote-media-list:empty { margin: 0; }
 .remote-media-list li { display: flex; gap: 4px; }
 .remote-media-show { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; text-align: left; }
+#remote-panel-scene-media .remote-media-expand { font-size: 16px; line-height: 1; }
 .remote-media-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #remote-media-feedback { white-space: pre-line; overflow-wrap: anywhere; }
 .remote-section { padding: 10px; border-radius: 8px; }
@@ -67,6 +68,7 @@ footer { padding: 8px 12px; font-size: 10px; }
 .remote-camera-catalog { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 8px; }
 .remote-camera-group-title { padding: 8px 1px; }
 .remote-camera-choices { gap: 4px; padding-bottom: 8px; max-height: 180px; }
+#remote-panel-powerful .remote-camera-choices { padding-top: 6px; max-height: min(42dvh, 320px); }
 .remote-image-catalog, .remote-image-instances { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .remote-image-catalog { margin-bottom: 10px; }
 .remote-image-catalog .remote-camera-choice { padding: 8px; min-height: 40px; }

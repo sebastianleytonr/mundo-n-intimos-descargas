@@ -7,6 +7,7 @@ window.RemoteSceneMedia = (() => {
     const active = root.querySelector("#remote-media-active");
     const pause = root.querySelector("#remote-media-pause");
     const stop = root.querySelector("#remote-media-stop");
+    const fullscreen = root.querySelector("#remote-media-fullscreen");
     const clear = root.querySelector("#remote-media-clear");
     const sections = [...root.querySelectorAll("[data-media-format]")].map(panel => ({
       format: panel.dataset.mediaFormat,
@@ -55,9 +56,16 @@ window.RemoteSceneMedia = (() => {
         action: "loop", id: item.id, loop: loop.getAttribute("aria-pressed") !== "true",
       }), `Loop de ${item.name}`) : null;
       if (loop) row.append(loop);
+      const expand = video ? button("⛶", () => apply({
+        action: "show", id: item.id, fullscreen: true,
+      }), `Abrir ${item.name} en pantalla completa`) : null;
+      if (expand) {
+        expand.className = "remote-media-expand";
+        row.append(expand);
+      }
       const remove = button("×", () => apply({ action: "remove", id: item.id }), `Quitar ${item.name} de la lista`);
       row.append(remove);
-      return { row, show, name, loop, remove };
+      return { row, show, name, loop, expand, remove };
     }
 
     function renderList(section, allowed) {
@@ -74,7 +82,7 @@ window.RemoteSceneMedia = (() => {
           section.rows.set(item.id, entry);
           section.list.append(entry.row);
         }
-        const { show, name, loop, remove } = section.rows.get(item.id);
+        const { show, name, loop, expand, remove } = section.rows.get(item.id);
         name.textContent = item.name;
         show.setAttribute("aria-label", `${loop ? "Reproducir" : "Mostrar"} ${item.name}`);
         show.title = item.name;
@@ -82,6 +90,7 @@ window.RemoteSceneMedia = (() => {
         show.disabled = remove.disabled = !allowed;
         if (loop) {
           loop.disabled = !allowed;
+          expand.disabled = !allowed;
           loop.setAttribute("aria-pressed", String(item.loop));
         }
       }
@@ -95,9 +104,10 @@ window.RemoteSceneMedia = (() => {
       const asset = state.active;
       current.hidden = !asset;
       active.textContent = asset?.name || "";
-      pause.hidden = stop.hidden = asset?.format !== "mp4";
+      pause.hidden = stop.hidden = fullscreen.hidden = asset?.format !== "mp4";
       pause.disabled = !allowed || !state.playing;
-      stop.disabled = clear.disabled = !allowed;
+      stop.disabled = fullscreen.disabled = clear.disabled = !allowed;
+      fullscreen.textContent = state.fullscreen ? "Volver al marco" : "Pantalla completa";
       sections.forEach(section => renderList(section, allowed));
     }
 
@@ -143,6 +153,14 @@ window.RemoteSceneMedia = (() => {
     }
     pause.addEventListener("click", () => apply({ action: "pause" }));
     stop.addEventListener("click", () => apply({ action: "stop" }));
+    fullscreen.addEventListener("click", () => apply({
+      action: "fullscreen", id: state.active?.id, value: !state.fullscreen,
+    }));
+    root.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || event.defaultPrevented || !state.fullscreen || !usable()) return;
+      event.preventDefault();
+      apply({ action: "fullscreen", id: state.active?.id, value: false });
+    });
     clear.addEventListener("click", () => apply({ action: "clear" }));
     return {
       update(next) {

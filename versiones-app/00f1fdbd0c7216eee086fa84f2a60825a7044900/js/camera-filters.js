@@ -21,6 +21,24 @@ window.CameraFilters = (() => {
     { id: "mono", label: "Blanco y negro", group: "image", supportsIntensity: false },
     { id: "vhs", label: "VHS", group: "image", supportsIntensity: false },
     { id: "glitch", label: "Glitch", group: "image", supportsIntensity: false },
+    { id: "green-skin", label: "Piel verde", group: "powerful", personMask: true, supportsIntensity: true },
+    { id: "natural-hair", label: "Pelo natural", group: "powerful", materials: true, supportsIntensity: true, color: "#493023" },
+    { id: "super-saiyan", label: "Super Saiyajin", group: "powerful", personMask: true, supportsIntensity: true },
+    { id: "werewolf", label: "Hombre lobo", group: "powerful", materials: true, supportsIntensity: true },
+    { id: "mummy", label: "Momia", group: "powerful", materials: true, personMask: true, supportsIntensity: true },
+    { id: "aging", label: "Envejecer", group: "powerful", personMask: true, supportsIntensity: true },
+    { id: "baby-face", label: "Cara de bebé", group: "powerful", supportsIntensity: true },
+    { id: "natural-beard", label: "Barba natural", group: "powerful", materials: true, supportsIntensity: true, color: "#493023" },
+    { id: "vampire", label: "Vampiro", group: "powerful", supportsIntensity: true },
+    { id: "cyborg", label: "Cíborg", group: "powerful", supportsIntensity: true },
+    { id: "lava-demon", label: "Demonio de lava", group: "powerful", supportsIntensity: true },
+    { id: "ghost", label: "Fantasma", group: "powerful", personMask: true, supportsIntensity: true },
+    { id: "head-small", label: "Achicar cabeza", group: "powerful", supportsIntensity: true },
+    { id: "head-large", label: "Agrandar cabeza", group: "powerful", supportsIntensity: true },
+    ...["a", "b", "c"].flatMap(letter => [
+      { id: `hair-style-${letter}`, label: `Pelo ${letter.toUpperCase()}`, group: "powerful", category: "styling", styles: true, supportsIntensity: true, color: "#65462f" },
+      { id: `beard-style-${letter}`, label: `Barba ${letter.toUpperCase()}`, group: "powerful", category: "styling", styles: true, supportsIntensity: true, color: "#65462f" },
+    ]),
   ].map(Object.freeze));
   const INTENSITIES = Object.freeze({ soft: 0.5, bold: 1, absurd: 1.5 });
   // Migración de los tres niveles anteriores a una fuerza continua. Los
@@ -31,7 +49,8 @@ window.CameraFilters = (() => {
     return Number.isFinite(amount) && amount >= 0.5 && amount <= 1.5 ? amount : null;
   }
   function list() {
-    return [...FILTERS, ...(window.CustomFilters?.list() || []).map(item => ({ id: item.id, label: item.name, group: "custom", supportsIntensity: false }))];
+    return [...FILTERS,
+      ...(window.CustomFilters?.list() || []).map(item => ({ id: item.id, label: item.name, group: "custom", supportsIntensity: false }))];
   }
   const definition = id => list().find(filter => filter.id === id);
   const cameras = new Map();
@@ -39,7 +58,22 @@ window.CameraFilters = (() => {
   let started = false;
   let rendererModule;
   let rendererCreation = Promise.resolve();
+  let materialAtlas;
+  let stylesAtlas;
+  let personSegmenter;
+  let gpuPreferred;
   const scriptBase = new URL(".", document.currentScript?.src || document.baseURI);
+
+  function prefersGpu() {
+    if (gpuPreferred !== undefined) return gpuPreferred;
+    if (!window.WebGLRenderingContext) return false;
+    const probe = document.createElement("canvas").getContext("webgl", { powerPreference: "high-performance" });
+    const debug = probe?.getExtension("WEBGL_debug_renderer_info");
+    const name = debug ? probe.getParameter(debug.UNMASKED_RENDERER_WEBGL) : "";
+    gpuPreferred = !/swiftshader|llvmpipe|software/i.test(name) && /NVIDIA|GeForce|Radeon|Arc Graphics/i.test(name);
+    probe?.getExtension("WEBGL_lose_context")?.loseContext();
+    return gpuPreferred;
+  }
 
   function frameInterval(id) {
     const source = CameraStreams.get(id).frameRate;
@@ -66,6 +100,13 @@ window.CameraFilters = (() => {
     });
   }
 
+  async function effectAsset(name) {
+    if (location.protocol === "file:") return EpisodeFiles.readCameraEffectAsset(name);
+    const response = await fetch(new URL(`../assets/camera-effects/${name}`, scriptBase));
+    if (!response.ok) throw new Error("Faltan los recursos de Efectos potentes en la carpeta de la escena.");
+    return response.blob();
+  }
+
   function getCamera(id) {
     const camera = cameras.get(Number(id));
     if (!camera) throw new Error("Cámara no encontrada.");
@@ -73,12 +114,12 @@ window.CameraFilters = (() => {
   }
 
   function get(id) {
-    const { selected, intensity, status, message } = getCamera(id);
-    return { selected, intensity, status, message };
+    const { selected, intensity, status, message, effect } = getCamera(id);
+    return { selected, intensity, status, message, color: effect?.color };
   }
 
   function emit(camera, status, message, change = {}) {
-    if (camera.status === status && camera.message === message && !change.selection && !change.intensity) return;
+    if (camera.status === status && camera.message === message && !change.selection && !change.intensity && !change.color) return;
     camera.status = status;
     camera.message = message;
     listeners.forEach(listener => listener(camera.id, get(camera.id), change));
@@ -100,29 +141,54 @@ window.CameraFilters = (() => {
     clearTimeout(run.staleTimer);
   }
 
+  async function loadCustom(id) {
+    const record = CustomFilters.get(id);
+    if (!record) throw new Error("Este filtro no está disponible en la biblioteca global.");
+    return { ...record, image: await CustomFilters.image(id) };
+  }
+
+  function loadAtlas(name) {
+    return effectAsset(name).then(blob => createImageBitmap(blob));
+  }
+
   async function initialize(camera, run) {
-    emit(camera, "loading", `Preparando ${definition(camera.selected).label}…`);
+    emit(camera, "loading", `Preparando ${run.filter.label}…`);
     if (run.kind === "image") {
       run.renderer = CameraImageRenderer.create(run.canvas);
       return;
     }
     if (run.kind === "custom") {
-      const record = CustomFilters.get(camera.selected);
-      if (!record) throw new Error("Este filtro no está disponible en la biblioteca global.");
-      const image = await CustomFilters.image(record.id);
+      const custom = await loadCustom(camera.selected);
       if (camera.run !== run) return;
-      run.custom = { ...record, image };
+      run.custom = custom;
     }
     // El motor se carga solo al pedir un filtro y tener una señal disponible.
     rendererModule ||= loadRenderer().catch(error => {
       rendererModule = null;
       throw error;
     });
-    const { createSadFaceRenderer } = await rendererModule;
+    const { createSadFaceRenderer, createPersonSegmenter } = await rendererModule;
+    if (camera.run !== run) return;
+    const [atlas, styles] = await Promise.all([
+      run.filter.materials ? (materialAtlas ||= loadAtlas("materials.webp").catch(error => { materialAtlas = null; throw error; })) : null,
+      run.filter.styles ? (stylesAtlas ||= loadAtlas("hair-styles.webp").catch(error => { stylesAtlas = null; throw error; })) : null,
+    ]);
     if (camera.run !== run) return;
     // La inicialización de MediaPipe comparte una factoría global; las cámaras
     // arrancan en serie, pero luego procesan sus imágenes independientemente.
-    const creation = rendererCreation.catch(() => {}).then(() => camera.run === run ? createSadFaceRenderer(run.canvas) : null);
+    const creation = rendererCreation.catch(() => {}).then(async () => {
+      if (camera.run !== run) return null;
+      if (run.filter.personMask && !personSegmenter) {
+        const model = await effectAsset("selfie-multiclass.tflite");
+        if (camera.run !== run) return null;
+        personSegmenter = await createPersonSegmenter(new Uint8Array(await model.arrayBuffer()), prefersGpu());
+      }
+      if (camera.run !== run) return null;
+      return createSadFaceRenderer(run.canvas, {
+        powerful: run.kind === "powerful", tracking: true, gpu: prefersGpu(),
+        atlas, styles, segmenter: run.filter.personMask ? personSegmenter : null,
+      });
+    });
     rendererCreation = creation.then(() => {}, () => {});
     const renderer = await creation;
     if (!renderer) return;
@@ -178,7 +244,8 @@ window.CameraFilters = (() => {
       if (camera.run !== run || request.signal.aborted) return;
       // Los puntos faciales son normalizados: la detección conserva su detalle
       // aunque se cambie la resolución del resultado.
-      const scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
+      const detectionLimit = run.kind !== "image" && prefersGpu() ? 960 : 640;
+      const scale = Math.min(1, detectionLimit / Math.max(bitmap.width, bitmap.height));
       if (run.kind !== "image" && scale < 1) {
         detectionBitmap = await createImageBitmap(bitmap, { resizeWidth: Math.max(1, Math.round(bitmap.width * scale)), resizeHeight: Math.max(1, Math.round(bitmap.height * scale)), resizeQuality: "high" });
       }
@@ -188,20 +255,23 @@ window.CameraFilters = (() => {
           if (camera.run !== run) return;
           stop(camera);
           CameraStreams.setEffectActive?.(camera.id, false);
-          emit(camera, "error", run.kind === "custom"
-            ? `No se pudo cargar ${definition(camera.selected)?.label || "el filtro"}. ${error.message} Volvé a elegirlo para reintentar.`
-            : `No se pudo iniciar ${definition(camera.selected).label}. Conservá la carpeta completa de la escena y volvé a elegir el filtro para intentarlo.`);
+          emit(camera, "error", run.kind === "custom" || run.kind === "powerful"
+            ? `No se pudo cargar ${run.filter.label}. ${error.message} Volvé a elegirlo para reintentar.`
+            : `No se pudo iniciar ${run.filter.label}. Conservá la carpeta completa de la escena y volvé a elegir el filtro para intentarlo.`);
           console.warn("No se pudo iniciar el filtro de cámara:", error);
           return;
         }
       }
       if (camera.run !== run || request.signal.aborted) return;
-      const applied = run.renderer.render(bitmap, { detectionImage: detectionBitmap || bitmap, filter: camera.selected, custom: run.custom, intensity: camera.intensity, time: performance.now() });
+      const applied = run.renderer.render(bitmap, {
+        detectionImage: detectionBitmap || bitmap, filter: camera.selected, custom: run.custom,
+        intensity: camera.intensity, color: camera.effect.color, time: performance.now(),
+      });
       run.failures = 0;
       run.canvas.hidden = !applied;
       clearTimeout(run.staleTimer);
       if (applied) {
-        emit(camera, "active", `${definition(camera.selected).label} activado`);
+        emit(camera, "active", `${run.filter.label} activado`);
         // Ante una interrupción nunca queda una cara congelada sobre el video.
         run.staleTimer = setTimeout(() => {
           if (camera.run !== run) return;
@@ -232,25 +302,33 @@ window.CameraFilters = (() => {
     }
   }
 
-  async function set(id, selected, options = {}) {
-    const filter = definition(selected);
-    if (!filter) throw new Error("Filtro de cámara desconocido.");
-    const intensity = options.intensity === undefined ? undefined : normalizeIntensity(options.intensity);
-    if (intensity === null) throw new Error("Intensidad de filtro desconocida.");
+  function captureEffect(id) {
+    const effect = getCamera(id).effect;
+    return effect ? { ...effect } : null;
+  }
+
+  async function applyEffect(id, effect, intensity, change = {}) {
     const camera = getCamera(id);
-    const change = { selection: true, intensity: options.intensity !== undefined };
-    if (change.intensity) camera.intensity = intensity;
-    if (camera.run && camera.run.kind === filter.group && camera.status !== "error" && selected !== "none" && (filter.group !== "custom" || camera.selected === selected)) {
-      const same = camera.selected === selected;
-      camera.selected = selected;
-      if (!same) hide(camera.run);
+    const filter = effect && definition(effect.id);
+    const selected = filter?.id ?? "none";
+    const same = selected === camera.selected;
+    camera.effect = effect;
+    camera.selected = selected;
+    camera.intensity = effect?.intensity ?? intensity;
+    const run = camera.run;
+    // Una cámara solo tiene un renderer. Reutilizarlo cuando ya dispone
+    // de los mismos recursos evita volver a abrir MediaPipe entre filtros.
+    if (run && filter && camera.status !== "error" && run.kind === filter.group
+        && run.filter.materials === filter.materials && run.filter.personMask === filter.personMask
+        && run.filter.styles === filter.styles && (run.kind !== "custom" || same)) {
+      if (!same) { hide(run); run.renderer?.reset?.(); }
+      run.filter = filter;
       emit(camera, same ? camera.status : "loading", same ? camera.message : `Preparando ${filter.label}…`, change);
       return get(id);
     }
     stop(camera);
-    camera.selected = selected;
-    CameraStreams.setEffectActive?.(id, selected !== "none");
-    if (selected === "none") {
+    CameraStreams.setEffectActive?.(id, Boolean(filter));
+    if (!filter) {
       emit(camera, "idle", "Sin filtro", change);
       return get(id);
     }
@@ -258,36 +336,61 @@ window.CameraFilters = (() => {
       emit(camera, "waiting", "La cámara está fuera de esta distribución.", change);
       return get(id);
     }
-    return startEffect(camera, filter, change);
-  }
-
-  async function startEffect(camera, filter, change) {
-    const { id } = camera;
     const canvas = document.createElement("canvas");
     canvas.className = "camera-filter-canvas";
     canvas.hidden = true;
     canvas.setAttribute("aria-hidden", "true");
     document.querySelector(`#camera-${id}`).append(canvas);
-    const run = { canvas, kind: filter.group, renderer: null, timer: null, staleTimer: null, request: null, failures: 0, connectionVersion: CameraStreams.get(id).connectionVersion };
-    camera.run = run;
+    const nextRun = { canvas, kind: filter.group, filter, renderer: null, timer: null, staleTimer: null,
+      request: null, failures: 0, connectionVersion: CameraStreams.get(id).connectionVersion };
+    camera.run = nextRun;
     emit(camera, "loading", `Preparando ${filter.label}…`, change);
-    await tick(camera, run);
+    await tick(camera, nextRun);
     return get(id);
+  }
+
+  function restoreEffect(id, effect, intensity = 1) {
+    // Al leer un ID de una extensión desconocida se conserva la referencia,
+    // aunque esta versión solo puede dibujar los efectos de su catálogo.
+    return applyEffect(id, effect ? { ...effect } : null, intensity, { selection: true });
+  }
+
+  async function set(id, selected, options = {}) {
+    if (!definition(selected)) throw new Error("Filtro de cámara desconocido.");
+    const camera = getCamera(id);
+    const intensity = options.intensity === undefined ? camera.intensity : normalizeIntensity(options.intensity);
+    if (intensity === null) throw new Error("Intensidad de filtro desconocida.");
+    const previous = camera.effect?.id === selected ? camera.effect : null;
+    const effect = selected === "none" ? null : { ...previous, id: selected, intensity };
+    return applyEffect(id, effect, intensity, { selection: camera.effect?.id !== effect?.id, intensity: camera.intensity !== intensity });
   }
 
   async function setIntensity(id, intensity) {
     const amount = normalizeIntensity(intensity);
     if (amount === null) throw new Error("Intensidad de filtro desconocida.");
     const camera = getCamera(id);
+    if (camera.intensity === amount) return get(id);
     camera.intensity = amount;
+    if (camera.effect) camera.effect.intensity = amount;
     emit(camera, camera.status, camera.message, { intensity: true });
+    return get(id);
+  }
+
+  function setColor(id, filterId, color) {
+    const camera = getCamera(id);
+    if (camera.selected !== filterId) throw new Error("Ese filtro ya no está aplicado.");
+    if (!definition(filterId)?.color || typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color)) throw new Error("Color de filtro inválido.");
+    const normalized = color.toLowerCase();
+    if (camera.effect.color === normalized) return get(id);
+    camera.effect.color = normalized;
+    emit(camera, camera.status, camera.message, { color: true });
     return get(id);
   }
 
   function start() {
     if (started) return;
     started = true;
-    for (let id = 1; id <= 6; id++) cameras.set(id, { id, active: CameraStreams.isActive?.(id) !== false, selected: "none", intensity: 1, status: "idle", message: "Sin filtro", run: null });
+    for (let id = 1; id <= 6; id++) cameras.set(id, { id, active: CameraStreams.isActive?.(id) !== false, selected: "none", effect: null, intensity: 1, status: "idle", message: "Sin filtro", run: null });
     window.CameraPerformance?.subscribe(() => {
       cameras.forEach(camera => {
         const run = camera.run;
@@ -301,9 +404,9 @@ window.CameraFilters = (() => {
       // Una recarga de biblioteca invalida también las imágenes que aún están
       // decodificándose. Nunca queda un fotograma de la biblioteca anterior.
       cameras.forEach(camera => {
-        if (!camera.selected.startsWith("custom-")) return;
+        if (!camera.effect?.id.startsWith("custom-")) return;
         stop(camera);
-        void set(camera.id, definition(camera.selected) ? camera.selected : "none");
+        void applyEffect(camera.id, camera.effect, camera.intensity);
       });
     });
     CameraStreams.subscribe((id, stream) => {
@@ -316,11 +419,7 @@ window.CameraFilters = (() => {
         return;
       }
       if (!wasActive && camera.selected !== "none") {
-        const filter = definition(camera.selected);
-        if (filter) {
-          CameraStreams.setEffectActive?.(id, true);
-          void startEffect(camera, filter);
-        }
+        void applyEffect(id, camera.effect, camera.intensity);
         return;
       }
       const run = camera.run;
@@ -331,6 +430,7 @@ window.CameraFilters = (() => {
         run.connectionVersion = stream.connectionVersion;
         hide(run);
         run.request?.abort();
+        run.renderer?.reset?.();
         emit(camera, "waiting", "Esperando video para aplicar el filtro…");
       }
     });
@@ -338,15 +438,22 @@ window.CameraFilters = (() => {
     // Perder visibilidad no cancela capturas ni desactiva filtros. La suspensión
     // de dibujo del navegador se evita con la apertura opcional para OBS.
     // Cerrar la página libera el motor sin convertir la limpieza en un cambio guardable.
-    window.addEventListener("pagehide", () => cameras.forEach(camera => stop(camera)));
+    window.addEventListener("pagehide", event => {
+      cameras.forEach(camera => stop(camera));
+      if (!event.persisted) {
+        personSegmenter?.close();
+        materialAtlas?.then(atlas => atlas.close(), () => {});
+        stylesAtlas?.then(atlas => atlas.close(), () => {});
+      }
+    });
     window.addEventListener("pageshow", event => {
       if (event.persisted) cameras.forEach(camera => {
-        if (camera.active && camera.selected !== "none" && !camera.run) void set(camera.id, camera.selected);
+        if (camera.active && camera.selected !== "none" && !camera.run) void applyEffect(camera.id, camera.effect, camera.intensity);
       });
     });
   }
 
-  return Object.freeze({ start, get, set, setIntensity, list, normalizeIntensity, subscribe(callback) {
+  return Object.freeze({ start, get, set, setIntensity, setColor, captureEffect, restoreEffect, list, normalizeIntensity, subscribe(callback) {
     listeners.add(callback);
     return () => listeners.delete(callback);
   } });

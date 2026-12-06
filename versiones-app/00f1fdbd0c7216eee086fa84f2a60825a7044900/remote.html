@@ -32,6 +32,7 @@
     <div class="remote-tabs" role="tablist" aria-label="Controles de la escena">
       <button id="remote-tab-sounds" type="button" role="tab" aria-selected="true" aria-controls="remote-panel-sounds">Sonidos</button>
       <button id="remote-tab-cameras" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-cameras" tabindex="-1">Cámaras</button>
+      <button id="remote-tab-powerful" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-powerful" tabindex="-1">Efectos potentes</button>
       <button id="remote-tab-animations" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-animations" tabindex="-1">Animaciones</button>
       <button id="remote-tab-certificates" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-certificates" tabindex="-1">Certificados</button>
       <button id="remote-tab-images" type="button" role="tab" aria-selected="false" aria-controls="remote-panel-images" tabindex="-1">Imágenes</button>
@@ -52,8 +53,11 @@
     </section>
     <section id="remote-panel-cameras" class="remote-section cameras-section" role="tabpanel" aria-labelledby="remote-tab-cameras" hidden>
       <div class="section-heading"><h2 id="cameras-title">Cámaras</h2><span class="section-note">Filtros y efectos</span></div>
-      <p class="camera-intro">Elegí una cámara. El panel marca sus opciones actuales y aplica los cambios a esa cámara.</p>
+      <p class="camera-intro">Elegí una cámara y un efecto. Si elegís otro efecto, reemplaza al anterior en esa cámara.</p>
       <div id="remote-cameras"></div>
+    </section>
+    <section id="remote-panel-powerful" class="remote-section" role="tabpanel" aria-labelledby="remote-tab-powerful" hidden>
+      <div id="remote-powerful-effects"></div>
     </section>
     <section id="remote-panel-animations" class="remote-section" role="tabpanel" aria-labelledby="remote-tab-animations" hidden>
       <div class="section-heading"><h2>Animaciones</h2><span class="section-note">Pantalla completa y cámaras</span></div>
@@ -84,6 +88,7 @@
         <div class="remote-media-actions">
           <button type="button" id="remote-media-pause">Pausar</button>
           <button type="button" id="remote-media-stop">Detener</button>
+          <button type="button" id="remote-media-fullscreen">Pantalla completa</button>
           <button type="button" id="remote-media-clear">Quitar de pantalla</button>
         </div>
       </div>

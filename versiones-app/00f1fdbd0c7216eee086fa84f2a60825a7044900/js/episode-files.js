@@ -195,6 +195,17 @@ window.EpisodeFiles = (() => {
     // Los IDs futuros válidos se conservan aunque esta versión no los dibuje.
     if (features.cameraFilters !== undefined && (!cameraSlots(features.cameraFilters) || features.cameraFilters.some(id => typeof id !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(id)))) invalid();
     if (features.cameraFilterIntensity !== undefined && (!cameraSlots(features.cameraFilterIntensity) || features.cameraFilterIntensity.some(level => !["soft", "bold", "absurd"].includes(level) && !(Number.isFinite(level) && level >= 0.5 && level <= 1.5)))) invalid();
+    if (features.cameraEffectLayers !== undefined) {
+      const value = features.cameraEffectLayers;
+      if (value?.version > 2) throw error("Estos efectos de cámara requieren una versión más nueva de la página. Se conserva el guardado.", "UNSUPPORTED_STATE_VERSION", 409);
+      if (!isObject(value) || ![1, 2].includes(value.version) || !cameraSlots(value.cameras)) invalid();
+      for (const layers of value.cameras) {
+        if (!Array.isArray(layers) || layers.length > (value.version === 1 ? 360 : 1) || new Set(layers.map(layer => layer?.id)).size !== layers.length) invalid();
+        if (layers.some(layer => !isObject(layer) || typeof layer.id !== "string" || !/^[a-z][a-z0-9-]{0,63}$/.test(layer.id) || layer.id === "none"
+          || !Number.isFinite(layer.intensity) || layer.intensity < 0.5 || layer.intensity > 1.5
+          || (layer.color !== undefined && (typeof layer.color !== "string" || !/^#[0-9a-f]{6}$/i.test(layer.color))))) invalid();
+      }
+    }
     if (features.cameraPerformance !== undefined) {
       const performance = features.cameraPerformance;
       if (!isObject(performance)) invalid();
@@ -444,6 +455,23 @@ window.EpisodeFiles = (() => {
     if (!directory) return null;
     try { return await (await directory.getFileHandle(name)).getFile(); }
     catch (cause) { if (missing(cause)) return null; throw cause; }
+  }
+
+  async function readCameraEffectAsset(name) {
+    if (!["selfie-multiclass.tflite", "materials.webp", "hair-styles.webp"].includes(name)) {
+      throw new Error("Recurso de cámara desconocido.");
+    }
+    let installed = await requireRoot();
+    const base = window.document?.querySelector("base")?.getAttribute("href") || "";
+    const version = /^\.\/versiones-app\/([a-f0-9]{40})\/$/.exec(base)?.[1];
+    if (version) {
+      const versions = await directory(installed, "versiones-app");
+      installed = versions && await directory(versions, version);
+    }
+    const assets = installed && await directory(installed, "assets");
+    const asset = await file(assets && await directory(assets, "camera-effects"), name);
+    if (!asset?.size) throw new Error("Falta un recurso de los filtros de cámara en la carpeta de la escena.");
+    return asset;
   }
 
   async function writeFile(directory, name, data) {
@@ -1276,5 +1304,5 @@ window.EpisodeFiles = (() => {
     imageUrls.clear();
   });
 
-  return Object.freeze({ supported, initialize, chooseFolder, ensurePermission, ensureAppFolder: ensurePermission, getStatus, checkAppUpdate, hasAdminFile, listEpisodes, getEpisode, saveState, importStreamer, saveFilterAsset, getFilterAsset, getInstantImageAsset, saveInstantImageAsset, getSceneMediaAsset, saveSceneMediaAsset, getSoundAsset, saveSoundAsset, listLibrary, getLibraryImage, saveLibraryImage, deleteLibraryImage, getGlobalState, saveGlobalState, getGlobalFilterAsset, saveGlobalFilterAsset, getGlobalSoundAsset, saveGlobalSoundAsset, listSoundFolder, migrateGlobalAssets });
+  return Object.freeze({ supported, initialize, chooseFolder, ensurePermission, ensureAppFolder: ensurePermission, getStatus, checkAppUpdate, hasAdminFile, listEpisodes, getEpisode, saveState, importStreamer, saveFilterAsset, getFilterAsset, getInstantImageAsset, saveInstantImageAsset, getSceneMediaAsset, saveSceneMediaAsset, getSoundAsset, saveSoundAsset, listLibrary, getLibraryImage, saveLibraryImage, deleteLibraryImage, getGlobalState, saveGlobalState, getGlobalFilterAsset, saveGlobalFilterAsset, getGlobalSoundAsset, saveGlobalSoundAsset, listSoundFolder, migrateGlobalAssets, readCameraEffectAsset });
 })();

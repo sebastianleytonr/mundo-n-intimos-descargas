@@ -37,8 +37,14 @@
 .remote-camera-intensity-scale { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; color: #9baec5; font-size: 11px; }
 .remote-camera-intensity-scale span:nth-child(2) { text-align: center; }
 .remote-camera-intensity-scale span:last-child { text-align: right; }
+.remote-camera-color { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: #9baec5; font-size: 11px; }
+.remote-camera-color[hidden] { display: none; }
+.remote-camera-color input { width: 36px; height: 28px; padding: 1px 3px; border: 1px solid #ffffff24; border-radius: 6px; background: #ffffff06; }
 .remote-camera-section-title { color: #9baec5; margin: 0 0 7px; font-size: 11px; }
 .remote-camera-catalog { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; margin-top: 10px; }
+.remote-camera-catalog-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.remote-camera-catalog-tabs button { min-height: 30px; padding: 4px 8px; border: 1px solid #ffffff24; border-radius: 6px; color: #dce5f1; background: #ffffff06; }
+.remote-camera-catalog-tabs [aria-selected="true"] { color: #bdf4e0; background: #64d6af14; border-color: #64d6af65; }
 .remote-camera-group { min-width: 0; border-top: 1px solid #ffffff0c; }
 .remote-camera-group-title { margin: 0; padding: 11px 1px; color: #dce5f1; font-size: 12px; font-weight: 600; }
 .remote-camera-count { float: right; margin-left: 8px; color: #8292a7; font-size: 11px; }

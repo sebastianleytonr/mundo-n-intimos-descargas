@@ -1,5 +1,5 @@
 // Detección local del rostro y deformación del video; no se guardan ni envían fotogramas.
-import { FaceLandmarker, FilesetResolver } from "../assets/vendor/mediapipe/vision_bundle.js";
+import { FaceLandmarker, FilesetResolver, ImageSegmenter } from "../assets/vendor/mediapipe/vision_bundle.js";
 
 const CONTROL_COUNT = 9;
 const BULGE_COUNT = 3;
@@ -25,6 +25,9 @@ const FRAGMENT_SHADER = `
   uniform vec2 u_down;
   uniform vec4 u_face;
   uniform float u_strength;
+  uniform float u_baby;
+  uniform float u_headZoom;
+  uniform vec2 u_mouth;
   uniform vec4 u_controls[${CONTROL_COUNT}];
   uniform vec2 u_moves[${CONTROL_COUNT}];
   uniform vec4 u_bulges[${BULGE_COUNT}];
@@ -48,6 +51,12 @@ const FRAGMENT_SHADER = `
 
   void main() {
     vec2 target = v_uv * u_size;
+    if (abs(u_headZoom) > 0.001) {
+      vec2 delta = target - u_face.xy + u_down * u_face.w * 0.21;
+      vec2 local = vec2(dot(delta, u_right), dot(delta, u_down)) / (u_face.zw * vec2(1.64, 1.49));
+      float weight = 1.0 - smoothstep(0.54, 1.15, length(local));
+      target -= delta * (u_headZoom / (1.0 + u_headZoom)) * weight;
+    }
     // Dos pasos de inversión aproximan el desplazamiento del tejido sin crear huecos.
     vec2 source = target - displacement(target);
     source = target - displacement(mix(target, source, 0.5));
@@ -59,6 +68,24 @@ const FRAGMENT_SHADER = `
       source -= u_right * shift.x + u_down * shift.y;
     }
     vec4 color = texture2D(u_image, clamp(source / u_size, vec2(0.0), vec2(1.0)));
+    if (u_baby > 0.0) {
+      vec2 eyeSize = u_bulges[0].zw;
+      float excludeEyes = smoothstep(0.62, 0.94, min(length((target - u_bulges[0].xy) / eyeSize),
+        length((target - u_bulges[1].xy) / eyeSize)));
+      float excludeMouth = smoothstep(0.88, 1.38, length((target - u_mouth) / (eyeSize * vec2(1.08, 0.70))));
+      vec2 off = target - u_face.xy;
+      vec2 local = vec2(dot(off, u_right), dot(off, u_down)) / u_face.zw;
+      float skin = (1.0 - smoothstep(0.74, 0.99, length(local))) * excludeEyes * excludeMouth;
+      vec2 sampleAt = source / u_size;
+      vec2 stepX = vec2(1.7 / u_size.x, 0.0);
+      vec2 stepY = vec2(0.0, 1.7 / u_size.y);
+      vec3 average = (texture2D(u_image, sampleAt - stepX).rgb + texture2D(u_image, sampleAt + stepX).rgb
+        + texture2D(u_image, sampleAt - stepY).rgb + texture2D(u_image, sampleAt + stepY).rgb) * 0.25;
+      float nearEdge = smoothstep(0.045, 0.15, length(average - color.rgb));
+      float cheeks = exp(-6.0 * length(vec2(abs(local.x) - 0.52, local.y - 0.23)));
+      color.rgb = mix(color.rgb, average, skin * (1.0 - nearEdge) * u_baby * 0.39);
+      color.rgb += vec3(0.105, 0.030, 0.036) * cheeks * skin * u_baby;
+    }
     if (u_overlayEnabled > 0.5) {
       vec4 overlay = texture2D(u_overlay, v_uv);
       color.rgb = mix(color.rgb, overlay.rgb, overlay.a);
@@ -80,7 +107,7 @@ function compile(gl, type, source) {
 }
 
 function createPainter(canvas) {
-  const gl = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true });
+  const gl = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: "high-performance" });
   if (!gl) throw new Error("Este navegador no permite la aceleración gráfica necesaria para los filtros faciales.");
   let program;
   let buffer;
@@ -140,7 +167,7 @@ function createPainter(canvas) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.uniform1i(gl.getUniformLocation(program, "u_overlay"), 1);
-    const locations = Object.fromEntries(["size", "right", "down", "face", "strength", "controls", "moves", "bulges", "scales", "overlayEnabled"].map(name => [name, gl.getUniformLocation(program, `u_${name}${["controls", "moves", "bulges", "scales"].includes(name) ? "[0]" : ""}`)]));
+    const locations = Object.fromEntries(["size", "right", "down", "face", "strength", "baby", "headZoom", "mouth", "controls", "moves", "bulges", "scales", "overlayEnabled"].map(name => [name, gl.getUniformLocation(program, `u_${name}${["controls", "moves", "bulges", "scales"].includes(name) ? "[0]" : ""}`)]));
     const emptyControls = new Float32Array(CONTROL_COUNT * 4);
     for (let i = 0; i < CONTROL_COUNT; i++) emptyControls.set([0, 0, 1, 1], i * 4);
     const emptyMoves = new Float32Array(CONTROL_COUNT * 2);
@@ -148,7 +175,7 @@ function createPainter(canvas) {
     for (let i = 0; i < BULGE_COUNT; i++) emptyBulges.set([0, 0, 1, 1], i * 4);
     const emptyScales = new Float32Array(BULGE_COUNT * 2);
     return {
-      draw(image, width, height, face, filter, intensity, time, custom) {
+      draw(image, width, height, face, filter, intensity, time, custom, drawPowerful) {
         if (gl.isContextLost()) throw new Error("Se interrumpió la aceleración gráfica. Volvé a elegir el filtro.");
         if (canvas.width !== width || canvas.height !== height) {
           canvas.width = width;
@@ -163,12 +190,15 @@ function createPainter(canvas) {
         gl.uniform2fv(locations.down, face?.down || [0, 1]);
         gl.uniform4fv(locations.face, face?.oval || [0, 0, 1, 1]);
         gl.uniform1f(locations.strength, face ? 1 : 0);
+        gl.uniform1f(locations.baby, face && filter === "baby-face" ? intensity : 0);
+        gl.uniform1f(locations.headZoom, face?.headZoom ?? 0);
+        gl.uniform2fv(locations.mouth, face?.mouthCenter || [0, 0]);
         gl.uniform4fv(locations.controls, face?.controls || emptyControls);
         gl.uniform2fv(locations.moves, face?.moves || emptyMoves);
         gl.uniform4fv(locations.bulges, face?.bulges || emptyBulges);
         gl.uniform2fv(locations.scales, face?.scales || emptyScales);
         const hair = HAIR_FILTERS.has(filter);
-        const hasOverlay = Boolean(face && (custom || hair || filter === "cry" || filter === "pixel-glasses"));
+        const hasOverlay = Boolean(face && (drawPowerful || custom || hair || filter === "cry" || filter === "pixel-glasses"));
         if (face && filter === "bald") {
           const radius = Math.max(1, face.distance * 0.035);
           face.skinPoints.forEach(([x, y], index) => {
@@ -193,7 +223,8 @@ function createPainter(canvas) {
           if (overlay.width !== width || overlay.height !== height) { overlay.width = width; overlay.height = height; }
           overlayContext.setTransform(1, 0, 0, 1, 0, 0);
           overlayContext.clearRect(0, 0, width, height);
-          if (custom) drawCustomOverlay(overlayContext, face, custom);
+          if (drawPowerful) drawPowerful(overlayContext);
+          else if (custom) drawCustomOverlay(overlayContext, face, custom);
           else if (hair) drawHairOverlay(overlayContext, face, filter, intensity, skinTone);
           else drawOverlay(overlayContext, face, filter, intensity, time);
           gl.activeTexture(gl.TEXTURE1);
@@ -247,6 +278,7 @@ function facialControls(landmarks, width, height, filter, amount) {
     scales.set([Math.min(0.82, x * amount), Math.min(0.82, y * amount)], slot * 2);
   }
   const mouth = average(point(13), point(14));
+  const headZoom = filter === "head-large" ? 0.37 * amount : filter === "head-small" ? -0.28 * amount : 0;
   if (filter === "sad" || filter === "cry") {
     for (const [landmark, direction] of [[61, 1], [291, -1]]) {
       const corner = point(landmark);
@@ -287,11 +319,18 @@ function facialControls(landmarks, width, height, filter, amount) {
     bulge(0, mouth, 0.64, 0.44, 0.62, 0.59);
   } else if (filter === "big-nose") {
     bulge(0, point(1), 0.43, 0.46, 0.64, 0.48);
+  } else if (filter === "baby-face") {
+    bulge(0, eyeCenters.slice(0, 2), 0.42, 0.35, 0.42, 0.41);
+    bulge(1, eyeCenters.slice(2, 4), 0.42, 0.35, 0.42, 0.41);
+    bulge(2, point(1), 0.36, 0.37, -0.31, -0.21);
+    add(point(152), 0, -0.13, 0.66, 0.43);
+    add(point(205), -0.11, 0.028, 0.40, 0.41);
+    add(point(425), 0.11, 0.028, 0.40, 0.41);
   } else if (filter === "stretch" || filter === "squash") {
     bulge(0, center, halfWidth / distance * 1.25, halfHeight / distance * 1.22,
       filter === "stretch" ? -0.25 : 0.36, filter === "stretch" ? 0.45 : -0.35);
   }
-  return { right, down, oval: [center[0], center[1], halfWidth, halfHeight], controls, moves, bulges, scales, eyeCenters,
+  return { right, down, oval: [center[0], center[1], halfWidth, halfHeight], controls, moves, bulges, scales, eyeCenters, headZoom,
     noseCenter: point(1), mouthCenter: mouth, forehead, skinPoints: [point(151), point(50), point(280)], distance, width, height, filter, amount };
 }
 
@@ -544,54 +583,93 @@ function smoothControls(current, previous, elapsed) {
   return current;
 }
 
+function visionFiles(portableAssets) {
+  return portableAssets?.fileset || FilesetResolver.forVisionTasks(new URL("../assets/vendor/mediapipe/wasm", import.meta.url).href);
+}
+
+async function withDelegate(start, gpu) {
+  if (gpu) {
+    try { return await start("GPU"); }
+    catch (cause) { console.info("MediaPipe usará CPU en este navegador.", cause.message); }
+  }
+  return start("CPU");
+}
+
+export async function createPersonSegmenter(model, gpu = false, portableAssets = null) {
+  const files = await visionFiles(portableAssets);
+  return withDelegate(delegate => ImageSegmenter.createFromOptions(files, {
+    baseOptions: { modelAssetBuffer: model, delegate },
+    outputCategoryMask: false,
+    outputConfidenceMasks: true,
+    runningMode: "IMAGE",
+  }), gpu);
+}
+
 /** Un renderer por cámara; render recibe ImageBitmap/HTMLImageElement/canvas. */
-export async function createSadFaceRenderer(canvas, portableAssets = null) {
+export async function createSadFaceRenderer(canvas, effects = {}, portableAssets = null) {
   const painter = createPainter(canvas);
+  let powerful;
   let detector;
+  const tracking = effects.powerful || effects.tracking;
   try {
-    const fileset = portableAssets?.fileset || await FilesetResolver.forVisionTasks(new URL("../assets/vendor/mediapipe/wasm", import.meta.url).href);
-    detector = await FaceLandmarker.createFromOptions(fileset, {
-      baseOptions: { ...(portableAssets ? { modelAssetBuffer: portableAssets.model } : { modelAssetPath: new URL("../assets/vendor/mediapipe/face_landmarker.task", import.meta.url).href }), delegate: "CPU" },
-      runningMode: "IMAGE",
+    if (effects.powerful) powerful = globalThis.PowerfulCameraEffects.create(effects);
+    const fileset = await visionFiles(portableAssets);
+    detector = await withDelegate(delegate => FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { ...(portableAssets ? { modelAssetBuffer: portableAssets.model } : { modelAssetPath: new URL("../assets/vendor/mediapipe/face_landmarker.task", import.meta.url).href }), delegate },
+      runningMode: tracking ? "VIDEO" : "IMAGE",
       numFaces: 1,
       minFaceDetectionConfidence: 0.5,
       minFacePresenceConfidence: 0.5,
       outputFaceBlendshapes: false,
       outputFacialTransformationMatrixes: false,
-    });
+    }), effects.gpu);
   } catch (error) {
+    powerful?.close();
     painter.close();
     throw error;
   }
   let previous = null;
   let lastTime = 0;
   let closed = false;
+
   return {
-    render(image, { detectionImage = image, filter = "sad", intensity = "bold", time = performance.now(), custom = null } = {}) {
+    render(image, { detectionImage = image, filter = "sad", intensity = "bold", time = performance.now(), custom = null, color } = {}) {
       if (closed) throw new Error("El filtro de esta cámara ya está cerrado.");
       const customFilter = custom && custom.id === filter && filter.startsWith("custom-") && custom.image;
       const amount = typeof intensity === "number" ? intensity
         : typeof intensity === "string" && Object.hasOwn(INTENSITIES, intensity) ? INTENSITIES[intensity] : NaN;
-      if ((!FACE_FILTERS.has(filter) && !customFilter) || !Number.isFinite(amount) || amount < 0.5 || amount > 1.5) throw new Error("Filtro facial o intensidad desconocidos.");
+      if ((!FACE_FILTERS.has(filter) && !customFilter && !powerful?.has(filter)) || !Number.isFinite(amount) || amount < 0.5 || amount > 1.5) throw new Error("Filtro facial o intensidad desconocidos.");
       const width = image.videoWidth || image.naturalWidth || image.width;
       const height = image.videoHeight || image.naturalHeight || image.height;
       if (!(width > 0 && height > 0)) throw new Error("El fotograma recibido está vacío.");
       // Detectar sobre una copia pequeña no reduce la textura que se dibuja:
       // los puntos normalizados se convierten al tamaño del fotograma original.
-      const result = detector.detect(detectionImage);
-      const landmarks = result.faceLandmarks?.[0];
       const now = performance.now();
+      const result = tracking ? detector.detectForVideo(detectionImage, now) : detector.detect(detectionImage);
+      const landmarks = result.faceLandmarks?.[0];
+      const effectTime = Number.isFinite(time) ? time : now;
       const face = landmarks?.length >= 468 ? facialControls(landmarks, width, height, filter, amount) : null;
       previous = face ? smoothControls(face, previous, now - lastTime) : null;
       lastTime = now;
-      painter.draw(image, width, height, previous, filter, amount, Number.isFinite(time) ? time : now, customFilter ? custom : null);
+      const overlay = powerful?.has(filter) && previous && filter !== "baby-face" && filter !== "head-large" && filter !== "head-small"
+        ? context => powerful.draw(context, image, detectionImage, landmarks, previous, filter, amount, effectTime, color)
+        : null;
+      if (!previous) powerful?.reset();
+      painter.draw(image, width, height, previous, filter, amount, effectTime, customFilter ? custom : null, overlay);
       return Boolean(previous);
+    },
+    reset() {
+      previous = null;
+      powerful?.reset();
     },
     close() {
       if (closed) return;
       closed = true;
       previous = null;
-      try { detector.close(); } finally { painter.close(); }
+      try { detector.close(); } finally {
+        powerful?.close();
+        painter.close();
+      }
     },
   };
 }

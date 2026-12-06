@@ -7,6 +7,10 @@ window.RemoteCameraPanel = (() => {
     { id: "ornaments", label: "Adornos", type: "filter", empty: "No hay adornos disponibles." },
     { id: "custom", label: "Mis adornos", type: "filter", empty: "Agregá adornos desde Opciones → Crear filtro." },
   ];
+  const powerfulGroups = [
+    { id: "powerful", label: "Transformaciones", type: "filter", empty: "No hay efectos disponibles." },
+    { id: "styling", label: "Peinados y barbas", type: "filter", empty: "No hay estilos disponibles." },
+  ];
   const legacyIntensity = { soft: 0.5, bold: 1, absurd: 1.5 };
   const panels = new Set();
   const element = (tag, className, text) => {
@@ -17,12 +21,15 @@ window.RemoteCameraPanel = (() => {
   };
   const text = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 
-  function start(container, { send }) {
+  function start(container, { send, powerful = false }) {
+    const visibleGroups = powerful ? powerfulGroups : groups;
     let snapshot = null;
     let connected = true;
     let selected = null;
     let catalogKey = "";
     let intensityDraft = null;
+    let colorTarget = null;
+    let activeGroup = visibleGroups[0].id;
     let cards = new Map();
     const root = element("div", "remote-cameras");
     const notice = element("p", "remote-camera-notice");
@@ -38,6 +45,41 @@ window.RemoteCameraPanel = (() => {
     feedback.setAttribute("aria-live", "polite");
     const clear = element("div", "remote-camera-clear");
     const catalog = element("div", "remote-camera-catalog");
+    const catalogTabs = element("div", "remote-camera-catalog-tabs");
+    catalogTabs.setAttribute("role", "tablist");
+    catalogTabs.setAttribute("aria-label", "Categorías de filtros");
+    const groupId = (group, suffix) => container.id + "-" + group.id + "-" + suffix;
+    function selectGroup(id, focus = false) {
+      activeGroup = id;
+      for (const button of catalogTabs.children) {
+        const selected = button.dataset.category === id;
+        button.setAttribute("aria-selected", String(selected));
+        button.tabIndex = selected ? 0 : -1;
+        if (selected && focus) button.focus();
+      }
+      for (const section of catalog.children) section.hidden = section.dataset.category !== id;
+    }
+    if (powerful) {
+      for (const [index, group] of visibleGroups.entries()) {
+        const button = element("button", "", group.label);
+        button.type = "button";
+        button.dataset.category = group.id;
+        button.id = groupId(group, "tab");
+        button.setAttribute("role", "tab");
+        button.setAttribute("aria-controls", groupId(group, "panel"));
+        button.addEventListener("click", () => selectGroup(group.id));
+        button.addEventListener("keydown", event => {
+          const last = visibleGroups.length - 1;
+          const next = event.key === "Home" ? 0 : event.key === "End" ? last : event.key === "ArrowRight" ? (index + 1) % visibleGroups.length
+            : event.key === "ArrowLeft" ? (index + last) % visibleGroups.length : null;
+          if (next === null) return;
+          event.preventDefault();
+          selectGroup(visibleGroups[next].id, true);
+        });
+        catalogTabs.append(button);
+      }
+      selectGroup(activeGroup);
+    }
     const intensity = element("div", "remote-camera-intensity");
     intensity.hidden = true;
     intensity.setAttribute("role", "group");
@@ -58,29 +100,44 @@ window.RemoteCameraPanel = (() => {
     intensityLabel.append(intensityHeader, intensitySlider);
     intensity.append(intensityLabel, intensityScale);
     intensitySlider.addEventListener("input", () => {
-      intensityDraft = { cameraId: selected, position: Number(intensitySlider.value) };
+      intensityDraft = { cameraId: selected, filterId: currentFilter()?.selected, position: Number(intensitySlider.value) };
       showIntensity(intensityDraft.position);
     });
     // Confirmar al soltar el control (o con cada paso del teclado). Las
     // notificaciones de la escena no deben mover el slider durante el gesto.
     intensitySlider.addEventListener("change", () => {
       if (intensitySlider.disabled) return;
-      const draft = intensityDraft || { cameraId: selected, position: Number(intensitySlider.value) };
+      const draft = intensityDraft || { cameraId: selected, filterId: currentFilter()?.selected, position: Number(intensitySlider.value) };
       intensityDraft = draft;
-      action(cards.get(draft.cameraId), "intensity", (50 + draft.position) / 100).finally(() => {
+      action(cards.get(draft.cameraId), "intensity", (50 + draft.position) / 100, draft.filterId).finally(() => {
         if (intensityDraft === draft) { intensityDraft = null; updateStatus(); }
       });
     });
     intensitySlider.addEventListener("pointercancel", () => { intensityDraft = null; updateStatus(); });
+    const colorLabel = element("label", "remote-camera-color");
+    const colorName = element("span");
+    const colorPicker = element("input");
+    colorPicker.type = "color";
+    colorLabel.append(colorName, colorPicker);
+    const rememberColorTarget = () => { colorTarget = { cameraId: selected, filterId: currentFilter()?.selected }; };
+    colorPicker.addEventListener("pointerdown", rememberColorTarget);
+    colorPicker.addEventListener("keydown", rememberColorTarget);
+    colorPicker.addEventListener("change", () => {
+      const target = colorTarget || { cameraId: selected, filterId: currentFilter()?.selected };
+      colorTarget = null;
+      action(cards.get(target.cameraId), "filter-color", colorPicker.value, target.filterId);
+    });
     clear.append(choice("Sin filtro", "filter", "none"));
-    body.append(heading, feedback, clear, intensity, catalog);
+    body.append(heading, feedback, clear, intensity, colorLabel);
+    if (powerful) body.append(catalogTabs);
+    body.append(catalog);
 
-    function action(card, type, value) {
+    function action(card, type, value, filterId) {
       if (!card) return Promise.resolve();
       card.error = "";
       card.pending++;
       updateStatus();
-      return Promise.resolve().then(() => send({ type, cameraId: card.id, value })).catch(error => {
+      return Promise.resolve().then(() => send({ type, cameraId: card.id, value, ...(filterId ? { filterId } : {}) })).catch(error => {
         card.error = error?.message || "No se pudo aplicar el cambio. Volvé a intentarlo.";
       }).finally(() => { card.pending--; updateStatus(); });
     }
@@ -93,7 +150,10 @@ window.RemoteCameraPanel = (() => {
       if (type === "filter") button.setAttribute("aria-pressed", "false");
       // Capturar el destino en el clic: cambiar de cámara mientras se envía
       // una acción pendiente nunca debe redirigir esa acción.
-      button.addEventListener("click", () => action(cards.get(selected), type, value));
+      button.addEventListener("click", () => {
+        const next = value === currentFilter()?.selected ? "none" : value;
+        action(cards.get(selected), type, next);
+      });
       return button;
     }
 
@@ -119,8 +179,7 @@ window.RemoteCameraPanel = (() => {
       labels.append(card.name, card.summary);
       card.trigger.append(mark, labels);
       card.trigger.addEventListener("click", () => {
-        selected = id;
-        updateStatus();
+        panels.forEach(panel => panel.selectCamera(id));
       });
       return card;
     }
@@ -145,26 +204,34 @@ window.RemoteCameraPanel = (() => {
     }
 
     function renderCatalog() {
-      const key = JSON.stringify(snapshot?.filters || []);
+      const optionsByGroup = new Map(visibleGroups.map(group => [group.id, []]));
+      for (const option of snapshot?.filters || []) optionsByGroup.get(option.category)?.push(option);
+      const key = JSON.stringify([...optionsByGroup.values()]);
       if (key === catalogKey) return;
       catalogKey = key;
       const previous = document.activeElement;
       const focusType = catalog.contains(previous) ? previous.dataset.choiceType : null;
       const focusValue = focusType ? previous.dataset.choiceValue : null;
       const scroll = new Map([...catalog.children].map(group => [group.dataset.category, group.querySelector(".remote-camera-choices").scrollTop]));
-      catalog.replaceChildren(...groups.map(group => {
+      catalog.replaceChildren(...visibleGroups.map(group => {
         const section = element("section", "remote-camera-group");
         section.dataset.category = group.id;
-        const options = snapshot?.filters?.filter(item => item.category === group.id) || [];
-        const summary = element("h4", "remote-camera-group-title");
-        summary.append(element("span", "", group.label), element("span", "remote-camera-count", String(options.length)));
+        const options = optionsByGroup.get(group.id);
+        if (powerful) {
+          section.id = groupId(group, "panel");
+          section.setAttribute("role", "tabpanel");
+          section.setAttribute("aria-labelledby", groupId(group, "tab"));
+          section.hidden = group.id !== activeGroup;
+        } else {
+          section.append(element("h4", "remote-camera-group-title", group.label));
+        }
         const list = element("div", "remote-camera-choices");
         if (options.length) options.forEach(item => {
           const button = choice(item.label || item.name, group.type, item.id);
           list.append(button);
         });
         else list.append(element("p", "remote-camera-empty", group.empty));
-        section.append(summary, list);
+        section.append(list);
         return section;
       }));
       [...catalog.children].forEach(group => { group.querySelector(".remote-camera-choices").scrollTop = scroll.get(group.dataset.category) || 0; });
@@ -172,6 +239,10 @@ window.RemoteCameraPanel = (() => {
         const replacement = [...catalog.querySelectorAll("button")].find(node => node.dataset.choiceType === focusType && node.dataset.choiceValue === focusValue);
         (replacement || cards.get(selected)?.trigger)?.focus({ preventScroll: true });
       }
+    }
+
+    function currentFilter() {
+      return snapshot?.cameras?.find(camera => camera.id === selected)?.filter;
     }
 
     function updateStatus() {
@@ -192,6 +263,7 @@ window.RemoteCameraPanel = (() => {
       if (!card) return;
       const state = snapshot?.cameras?.find(camera => camera.id === selected);
       const filter = snapshot?.filters?.find(item => item.id === state?.filter?.selected);
+      const disabled = !connected || !snapshot?.ready || !state;
       text(heading, `Opciones de ${card.name.textContent}`);
       const messages = [state?.filter].filter(item => ["loading", "waiting", "error"].includes(item?.status) && item.message).map(item => item.message);
       text(feedback, card.error || messages.join(" ") || (card.pending ? "Aplicando…" : ""));
@@ -200,16 +272,27 @@ window.RemoteCameraPanel = (() => {
       const intensityVisible = Boolean(filter?.supportsIntensity);
       if (!intensityVisible && intensity.contains(document.activeElement)) card.trigger.focus({ preventScroll: true });
       intensity.hidden = !intensityVisible;
-      intensitySlider.disabled = !connected || !snapshot?.ready || !state || !intensityVisible;
+      intensitySlider.disabled = disabled || !intensityVisible;
       if (intensitySlider.disabled) intensityDraft = null;
+      intensitySlider.setAttribute("aria-label", filter ? "Intensidad de " + filter.label : "Intensidad del filtro");
+      text(intensityHeader.firstElementChild, filter ? "Intensidad de " + filter.label : "Intensidad");
       const amount = typeof state?.filter?.intensity === "number" ? state.filter.intensity : legacyIntensity[state?.filter?.intensity] ?? 1;
-      showIntensity(intensityDraft?.cameraId === selected ? intensityDraft.position : Math.max(0, Math.min(100, Math.round((amount - 0.5) * 100))));
+      const inDraft = intensityDraft?.cameraId === selected && intensityDraft.filterId === filter?.id;
+      showIntensity(inDraft ? intensityDraft.position : Math.max(0, Math.min(100, Math.round((amount - 0.5) * 100))));
+      if (!filter?.color && colorLabel.contains(document.activeElement)) card.trigger.focus({ preventScroll: true });
+      colorLabel.hidden = !filter?.color;
+      colorPicker.disabled = disabled || !filter?.color;
+      if (filter?.color) {
+        text(colorName, "Color de " + filter.label);
+        const picking = document.activeElement === colorPicker && colorTarget?.cameraId === selected && colorTarget.filterId === filter.id;
+        if (!picking) colorPicker.value = state.filter.color || filter.color;
+      }
       body.setAttribute("aria-label", heading.textContent);
       body.setAttribute("aria-busy", String(card.pending > 0));
-      body.querySelectorAll("button").forEach(button => {
-        button.disabled = !connected || !snapshot?.ready || !state;
+      body.querySelectorAll("button[data-choice-value]").forEach(button => {
+        button.disabled = disabled;
         const value = button.dataset.choiceValue;
-        const pressed = state?.filter?.selected === value;
+        const pressed = value === state?.filter?.selected;
         button.setAttribute("aria-pressed", String(Boolean(pressed)));
       });
     }
@@ -220,7 +303,16 @@ window.RemoteCameraPanel = (() => {
       renderCatalog();
       updateStatus();
     }
-    const controller = Object.freeze({ update, setConnected(value) { connected = Boolean(value); updateStatus(); } });
+    const controller = Object.freeze({
+      update,
+      selectCamera(id) {
+        if (!cards.has(id) || selected === id) return;
+        selected = id;
+        intensityDraft = null;
+        updateStatus();
+      },
+      setConnected(value) { connected = Boolean(value); updateStatus(); },
+    });
     panels.add(controller);
     updateStatus();
     return controller;

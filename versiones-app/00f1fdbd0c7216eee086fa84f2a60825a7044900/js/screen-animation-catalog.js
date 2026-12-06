@@ -39,6 +39,15 @@ window.ScreenAnimationCatalog = (() => {
       video: "rockin-bowser.mp4", sound: "rockin-bowser.mp4", emblem: "🎷",
     },
     {
+      id: "a-la-caza", label: "A la caza", duration: 12347,
+      video: "a-la-caza.webm", sound: "a-la-caza.webm", optionalSoundLabel: "las pisadas", emblem: "🐾",
+    },
+    {
+      id: "rat-invasion", label: "La rata se come la cámara", duration: 9600,
+      image: "rata-poses.png", sound: "rata-pisadas-y-mordida.wav",
+      optionalSoundLabel: "las pisadas y la mordida", volume: .65, emblem: "🐀",
+    },
+    {
       id: "gracias-candy", label: "¡Gracias Candy!", duration: 9600,
       image: "../reveals/kirby.webp", sound: "gracias-candy.wav", emblem: "🍬",
     },

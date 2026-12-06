@@ -54,3 +54,6 @@ de cerrar. El guardado y las imágenes quedan en episodios/<nombre del episodio>
 junto a index.html. Para continuar en otra computadora, copiá las carpetas
 episodios, biblioteca-global y sonidos de la escena anterior junto al nuevo HTML.
 Las cámaras necesitan Internet y una señal activa; siempre se reproducen sin audio.
+Desde el control remoto, abrí «Efectos potentes» para transformar cada cámara.
+Cada cámara admite un efecto a la vez. Elegir otro reemplaza al anterior.
+Las texturas y el modelo de recorte vienen incluidos en assets/camera-effects.

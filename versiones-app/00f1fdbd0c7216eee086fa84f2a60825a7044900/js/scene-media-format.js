@@ -27,7 +27,8 @@
     const asset = state?.asset;
     if (!object(state) || state.version !== initial.version
         || !Number.isFinite(state.volume) || state.volume < 0 || state.volume > 1
-        || (asset !== null && !validAsset(asset))) throw invalidState();
+        || (asset !== null && (!validAsset(asset)
+          || (asset.fullscreen !== undefined && (asset.format !== "mp4" || typeof asset.fullscreen !== "boolean"))))) throw invalidState();
     if (state.items !== undefined) {
       if (!Array.isArray(state.items)) throw invalidState();
       const ids = new Set();

@@ -11,6 +11,8 @@ window.SceneMedia = (() => {
   let operation = null, session = "", lastState = "";
 
   const editable = () => available && !scene.hidden;
+  const fullscreen = () => editable() && presented?.format === "mp4"
+    && presented.id === state.asset?.id && state.asset.fullscreen === true;
   const assetPath = (episode, { id, format }) => `/api/episodes/${encodeURIComponent(episode)}/scene-media/${id}?format=${format}`;
   const release = url => { if (url?.startsWith("blob:")) URL.revokeObjectURL(url); };
   const loopFor = id => state.items.find(item => item.id === id)?.loop === true;
@@ -23,10 +25,12 @@ window.SceneMedia = (() => {
       items: ready ? state.items.map(({ id, format, name, loop }) => ({ id, format, name, loop: Boolean(loop) })) : [],
       active: ready && presented ? { id: presented.id, format: presented.format, name: presented.name } : null,
       playing: ready && !video.hidden && !video.paused && !video.ended,
+      fullscreen: fullscreen(),
     };
   }
 
   function refresh() {
+    scene.toggleAttribute("data-fullscreen", fullscreen());
     updateControls();
     if (!listeners.size) return;
     const snapshot = getRemoteState();
@@ -238,15 +242,30 @@ window.SceneMedia = (() => {
     status.textContent = "";
     try { await video.play(); }
     catch (error) {
-      if (error.name === "NotAllowedError") throw new Error("Chrome o Edge bloqueó la reproducción. Pulsá Reproducir en la escena y volvé al control remoto.");
+      if (error.name === "NotAllowedError") {
+        if (fullscreen()) await setFullscreen(false);
+        throw new Error("Chrome o Edge bloqueó la reproducción. Pulsá Reproducir en la escena y volvé al control remoto.");
+      }
       if (error.name !== "AbortError") throw new Error("No se pudo reproducir el video.");
     }
   }
 
-  function stopVideo() {
+  async function stopVideo() {
     video.pause();
     if (!video.hidden) video.currentTime = 0;
+    if (fullscreen()) await setFullscreen(false);
+    else refresh();
+  }
+
+  async function setFullscreen(value) {
+    if (!editable() || presented?.format !== "mp4" || presented.id !== state.asset?.id) {
+      throw new Error("Elegí un video para usar la pantalla completa.");
+    }
+    if (value === fullscreen()) return;
+    state = { ...state, asset: { ...state.asset, fullscreen: value } };
+    const saved = persist();
     refresh();
+    await saved;
   }
 
   function clearScreen(items = state.items) {
@@ -257,9 +276,10 @@ window.SceneMedia = (() => {
     return saved;
   }
 
-  async function showAsset(asset) {
+  async function showAsset(asset, expand) {
+    if (expand && asset.format !== "mp4") throw new Error("La pantalla completa está disponible para videos.");
     if (state.asset?.id === asset.id && resourceUrl) {
-      if (asset.format === "mp4") await playVideo();
+      if (asset.format === "mp4") await Promise.all([expand ? setFullscreen(true) : null, playVideo()]);
       return;
     }
     await runOperation(async (episode, checkCurrent) => {
@@ -267,7 +287,7 @@ window.SceneMedia = (() => {
       try {
         checkCurrent();
         const { loop, ...selection } = asset;
-        state = { ...state, asset: selection };
+        state = { ...state, asset: expand ? { ...selection, fullscreen: true } : selection };
         const saved = persist();
         status.textContent = "";
         present(url);
@@ -284,11 +304,15 @@ window.SceneMedia = (() => {
       await importFile(command.file, { expected: command.format });
     } else if (command.action === "clear") await clearScreen();
     else if (command.action === "pause") video.pause();
-    else if (command.action === "stop") stopVideo();
+    else if (command.action === "stop") await stopVideo();
+    else if (command.action === "fullscreen" && typeof command.value === "boolean") {
+      if (command.id !== presented?.id) throw new Error("Cambió el video de la pantalla.");
+      await setFullscreen(command.value);
+    }
     else {
       const item = state.items.find(asset => asset.id === command.id);
       if (!item) throw new Error("El archivo ya no está en la lista de este episodio.");
-      if (command.action === "show") await showAsset(item);
+      if (command.action === "show") await showAsset(item, command.fullscreen === true);
       else if (command.action === "loop" && item.format === "mp4" && typeof command.loop === "boolean") {
         state = { ...state, items: state.items.map(asset => asset === item ? { ...item, loop: command.loop } : asset) };
         if (state.asset?.id === item.id) video.loop = command.loop;
@@ -345,7 +369,7 @@ window.SceneMedia = (() => {
     });
     play.addEventListener("click", () => report(playVideo()));
     pause.addEventListener("click", () => video.pause());
-    stop.addEventListener("click", stopVideo);
+    stop.addEventListener("click", () => report(stopVideo()));
     progress.addEventListener("input", () => { video.currentTime = Number(progress.value); });
     volume.addEventListener("input", () => { video.volume = Number(volume.value); });
     volume.addEventListener("change", () => {
@@ -353,8 +377,17 @@ window.SceneMedia = (() => {
       state = { ...state, volume: video.volume };
       report(persist());
     });
-    ["emptied", "loadedmetadata", "durationchange", "play", "pause", "ended"].forEach(event => {
+    ["emptied", "loadedmetadata", "durationchange", "play", "pause"].forEach(event => {
       video.addEventListener(event, refresh);
+    });
+    video.addEventListener("ended", () => {
+      if (video.ended && fullscreen()) report(setFullscreen(false));
+      else refresh();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || event.defaultPrevented || !fullscreen() || document.querySelector("dialog:modal")) return;
+      event.preventDefault();
+      report(setFullscreen(false));
     });
     video.addEventListener("timeupdate", updateControls);
     video.addEventListener("error", () => {
