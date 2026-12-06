@@ -2,29 +2,51 @@
 
 window.AppUpdate = (() => {
   const directoryName = "versiones-app";
+  const manifestName = "actualizacion.json";
   const revisionPattern = /^[0-9a-f]{40}$/;
   const channelPattern = /^https:\/\/raw\.githubusercontent\.com\/([\w-]+\/[\w.-]+)\/refs\/heads\/main\/actualizacion\.json$/;
   const maxFile = 99 * 1024 * 1024;
   const maxManifest = 512 * 1024;
-  const decoder = new TextDecoder();
+  const maxEnvelope = 4 * Math.ceil(maxManifest / 3) + 1024;
+  const decoder = new TextDecoder("utf-8", { fatal: true });
   const meta = (page, name) => page.querySelector(`meta[name="${name}"]`)?.content;
   const channel = meta(document, "mundo-update-channel");
+  const publicKey = meta(document, "mundo-update-public-key");
   const repository = channelPattern.exec(channel)?.[1];
 
   function buildOf(page) {
-    const [number, revision] = (meta(page, "mundo-build") || "").split(":");
+    const match = /^([1-9][0-9]*):([0-9a-f]{40})$/.exec(meta(page, "mundo-build"));
+    if (!match) return null;
+    const [, number, revision] = match;
     const sequence = Number(number);
-    if (!Number.isSafeInteger(sequence) || sequence < 1 || !revisionPattern.test(revision)) return null;
-    if (meta(page, "mundo-update-channel") !== channel || page.querySelector("base")?.getAttribute("href") !== `./${directoryName}/${revision}/`) return null;
+    if (!Number.isSafeInteger(sequence) || meta(page, "mundo-update-channel") !== channel
+        || meta(page, "mundo-update-public-key") !== publicKey
+        || page.querySelector("base")?.getAttribute("href") !== `./${directoryName}/${revision}/`) return null;
     return { revision, sequence };
   }
 
   const current = buildOf(document);
-  const enabled = location.protocol === "file:" && Boolean(repository && current);
+  const enabled = location.protocol === "file:" && Boolean(repository && current && publicKey);
+  const sameBuild = (left, right) => left?.sequence === right.sequence && left.revision === right.revision;
+  const parsePage = bytes => buildOf(new DOMParser().parseFromString(decoder.decode(bytes), "text/html"));
+
+  function decodeBase64(value, maxBytes) {
+    if (typeof value !== "string" || !value.length || value.length > 4 * Math.ceil(maxBytes / 3)
+        || value.length % 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+      throw new Error("La codificación de la firma de actualización no es válida.");
+    }
+    const binary = atob(value);
+    if (binary.length > maxBytes || btoa(binary) !== value) {
+      throw new Error("La codificación de la firma de actualización no es válida.");
+    }
+    return Uint8Array.from(binary, character => character.charCodeAt(0));
+  }
 
   function validateManifest(value) {
-    const validFile = item => Number.isSafeInteger(item?.bytes) && item.bytes >= 0 && item.bytes <= maxFile && /^[0-9a-f]{64}$/.test(item.sha256);
-    if (value?.format !== 1 || typeof value.revision !== "string" || !revisionPattern.test(value.revision) || !Number.isSafeInteger(value.sequence) || value.sequence < 1 || !validFile(value.index)
+    const validFile = item => Number.isSafeInteger(item?.bytes) && item.bytes >= 0 && item.bytes <= maxFile
+      && typeof item.sha256 === "string" && /^[0-9a-f]{64}$/.test(item.sha256);
+    if (value?.format !== 2 || typeof value.revision !== "string" || !revisionPattern.test(value.revision)
+        || !Number.isSafeInteger(value.sequence) || value.sequence < 1 || !validFile(value.index)
         || !Array.isArray(value.files) || value.files.length > 3000) throw new Error("El manifiesto de actualización no es válido.");
 
     const paths = new Set();
@@ -43,6 +65,17 @@ window.AppUpdate = (() => {
     return value;
   }
 
+  async function signedManifest(bytes, key) {
+    const envelope = JSON.parse(decoder.decode(bytes));
+    if (envelope?.format !== 2) throw new Error("La actualización requiere un manifiesto firmado por el publicador.");
+    const payload = decodeBase64(envelope.payload, maxManifest);
+    const signature = decodeBase64(envelope.signature, 64);
+    if (signature.length !== 64 || !await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, signature, payload)) {
+      throw new Error("La firma de la actualización no coincide con la del publicador.");
+    }
+    return validateManifest(JSON.parse(decoder.decode(payload)));
+  }
+
   async function getBytes(url, limit, signal) {
     const response = await fetch(url, { signal, credentials: "omit", cache: "no-cache", redirect: "error" });
     if (!response.ok) throw new Error(`GitHub devolvió HTTP ${response.status}.`);
@@ -53,7 +86,7 @@ window.AppUpdate = (() => {
       for (;;) {
         const { value, done } = await reader.read();
         if (done) return data.subarray(0, written);
-        if (written + value.length > limit) throw new Error("La descarga supera el tamaño indicado.");
+        if (written + value.length > limit) throw new RangeError("La descarga supera el tamaño indicado.");
         data.set(value, written);
         written += value.length;
       }
@@ -62,43 +95,44 @@ window.AppUpdate = (() => {
     }
   }
 
-  const readMetadata = async (url, limit = maxManifest) =>
-    decoder.decode(await getBytes(url, limit, AbortSignal.timeout(3500)));
-
-  function repositorySnapshot(ref) {
-    return new URL(`https://raw.githubusercontent.com/${repository}/${ref}/`);
-  }
-
+  const readMetadata = (url, limit = maxEnvelope) => getBytes(url, limit, AbortSignal.timeout(3500));
+  const repositorySnapshot = ref => new URL(`https://raw.githubusercontent.com/${repository}/${ref}/`);
   const releaseTag = revision => repositorySnapshot(`refs/tags/build-${revision}`);
 
-  async function latestRelease() {
+  async function latestRelease(key) {
     const endpoint = new URL(`https://api.github.com/repos/${repository}/git/ref/heads/main`);
     endpoint.searchParams.set("t", String(Date.now()));
     let snapshot;
-    let manifestText;
+    let bytes;
     try {
-      const head = JSON.parse(await readMetadata(endpoint, 4096));
-      if (head?.ref !== "refs/heads/main" || head.object?.type !== "commit" || typeof head.object.sha !== "string" || !revisionPattern.test(head.object.sha)) {
+      const head = JSON.parse(decoder.decode(await readMetadata(endpoint, 4096)));
+      if (head.ref !== "refs/heads/main" || head.object?.type !== "commit" || typeof head.object.sha !== "string"
+          || !revisionPattern.test(head.object.sha)) {
         throw new Error("GitHub no devolvió una revisión válida para el canal de actualización.");
       }
       snapshot = repositorySnapshot(head.object.sha);
-      manifestText = await readMetadata(new URL("actualizacion.json", snapshot));
-    } catch {
-      // The immutable release tag also works when the GitHub API is rate limited.
+      bytes = await readMetadata(new URL(manifestName, snapshot));
+    } catch (error) {
+      if (snapshot && error instanceof RangeError) throw error;
+      snapshot = null;
       const fallback = new URL(channel);
       fallback.searchParams.set("t", String(Date.now()));
-      const manifest = validateManifest(JSON.parse(await readMetadata(fallback)));
-      return { manifest, snapshot: releaseTag(manifest.revision) };
+      try { bytes = await readMetadata(fallback); }
+      catch (error) {
+        if (error instanceof RangeError) throw error;
+        return null;
+      }
     }
-    return { manifest: validateManifest(JSON.parse(manifestText)), snapshot };
+
+    // Una respuesta recibida con firma inválida detiene el intento completo.
+    const manifest = await signedManifest(bytes, key);
+    return { manifest, snapshot: snapshot || releaseTag(manifest.revision) };
   }
 
-  async function installedRelease() {
-    const snapshot = releaseTag(current.revision);
-    const manifest = validateManifest(JSON.parse(await readMetadata(new URL("actualizacion.json", snapshot))));
-    if (manifest.revision !== current.revision || manifest.sequence !== current.sequence) {
-      throw new Error("El manifiesto no corresponde a la versión instalada.");
-    }
+  async function installedRelease(key, build = current) {
+    const snapshot = releaseTag(build.revision);
+    const manifest = await signedManifest(await readMetadata(new URL(manifestName, snapshot)), key);
+    if (!sameBuild(manifest, build)) throw new Error("El manifiesto no corresponde a la versión instalada.");
     return { manifest, snapshot };
   }
 
@@ -182,6 +216,8 @@ window.AppUpdate = (() => {
     return bytes;
   }
 
+  const exceedsWindowsFilePath = path => window.AnimationAssets?.exceedsWindowsFilePath(new URL(path, location.href));
+
   async function repairAnimations(folder, { manifest, snapshot }) {
     const prefix = `${directoryName}/${manifest.revision}/`;
     const files = manifest.files.filter(entry => /^assets\/(?:screen-animations|camera-animations|reveals)\//.test(entry.path));
@@ -190,8 +226,7 @@ window.AppUpdate = (() => {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]);
     await inBatches(files, signal, async entry => {
       const target = prefix + entry.path;
-      if (window.AnimationAssets?.exceedsWindowsFilePath(new URL(target, location.href))) return;
-      if (!await localBytes(folder, target, entry)) missing.push(entry);
+      if (!exceedsWindowsFilePath(target) && !await localBytes(folder, target, entry)) missing.push(entry);
     });
     if (!missing.length) return;
 
@@ -210,59 +245,61 @@ window.AppUpdate = (() => {
 
   async function install(folder, snapshot, manifest, signal, status) {
     const prefix = `${directoryName}/${manifest.revision}/`;
+    const html = await download(snapshot, "index.html", manifest.index, signal);
+    if (!sameBuild(parsePage(html), manifest)) throw new Error("El HTML no coincide con la versión publicada ni con su canal firmado.");
 
     await inBatches(manifest.files, signal, async entry => {
       const target = prefix + entry.path;
       if (await localBytes(folder, target, entry)) return;
       const source = await localBytes(folder, `${directoryName}/${current.revision}/${entry.path}`, entry);
-      await write(await fileAt(folder, target, true), source || await download(snapshot, target, entry, signal), signal);
+      const bytes = source || await download(snapshot, target, entry, signal);
+      await write(await fileAt(folder, target, true), bytes, signal);
     }, status.preparing);
 
-    const html = await download(snapshot, "index.html", manifest.index, signal);
-    const next = buildOf(new DOMParser().parseFromString(decoder.decode(html), "text/html"));
-    if (next?.revision !== manifest.revision || next.sequence !== manifest.sequence) throw new Error("El HTML no coincide con la versión publicada.");
-
-    // A file blocked or removed after writing must not invalidate the entry point.
     await inBatches(manifest.files, signal, async entry => {
       if (!await localBytes(folder, prefix + entry.path, entry)) {
         throw new Error(`No se pudo verificar ${entry.path} en la instalación. Se mantiene la versión instalada.`);
       }
     }, status.verifying);
-    return { html, next };
+    return html;
   }
 
   async function check(folder) {
-    if (!enabled) return false;
+    if (!enabled || navigator.onLine === false) return false;
     return navigator.locks.request(`mundo-n-app-update:${location.pathname}`, { ifAvailable: true }, async lock => {
       if (!lock) return false;
-      const index = await folder.getFileHandle("index.html");
-      const installedBuild = async () => buildOf(new DOMParser().parseFromString(await (await index.getFile()).text(), "text/html"));
-      const installed = await installedBuild();
-      if (!installed || installed.sequence < current.sequence) return false;
-      if (installed.sequence > current.sequence) return true;
-      if (installed.revision !== current.revision) return false;
-
-      if (navigator.onLine === false) return false;
-      const release = await latestRelease().catch(() => installedRelease());
+      const key = await crypto.subtle.importKey("spki", decodeBase64(publicKey, 512),
+        { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+      const release = await latestRelease(key) ?? await installedRelease(key);
       const { manifest, snapshot } = release;
-      const sameBuild = manifest.sequence === current.sequence && manifest.revision === current.revision;
-      if (sameBuild || manifest.sequence <= current.sequence || manifest.revision === current.revision) {
-        await repairAnimations(folder, sameBuild ? release : await installedRelease());
+      const index = await folder.getFileHandle("index.html");
+      const before = await (await index.getFile()).arrayBuffer();
+      const installed = parsePage(before);
+      if (!installed) return false;
+      if (installed.sequence > current.sequence) {
+        const active = sameBuild(installed, manifest) ? release : await installedRelease(key, installed);
+        return verified(before, active.manifest.index);
+      }
+      if (!sameBuild(installed, current)) return false;
+
+      if (manifest.sequence <= current.sequence || manifest.revision === current.revision) {
+        const active = sameBuild(manifest, current) ? release : await installedRelease(key);
+        if (await verified(before, active.manifest.index)) await repairAnimations(folder, active);
         return false;
       }
 
-      if (manifest.files.some(entry => window.AnimationAssets?.exceedsWindowsFilePath(
-        new URL(`${directoryName}/${manifest.revision}/${entry.path}`, location.href),
-      ))) throw new Error(window.AnimationAssets.longPathMessage);
+      if (manifest.files.some(entry => exceedsWindowsFilePath(`${directoryName}/${manifest.revision}/${entry.path}`))) {
+        throw new Error(window.AnimationAssets.longPathMessage);
+      }
 
       const controller = new AbortController();
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]);
       const status = progress(controller);
       try {
-        const { html, next } = await install(folder, snapshot, manifest, signal, status);
-        const latest = await installedBuild();
-        if (!latest) return false;
-        if (latest.sequence >= next.sequence) return latest.sequence > current.sequence;
+        const html = await install(folder, snapshot, manifest, signal, status);
+        const after = await (await index.getFile()).arrayBuffer();
+        if (await verified(after, manifest.index)) return true;
+        if (!sameBuild(parsePage(after), current)) return false;
         await write(index, html, signal);
         return true;
       } finally {

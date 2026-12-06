@@ -18,12 +18,19 @@ Conservá todas las carpetas y extraé el ZIP completo antes de abrir index.html
 
 ACTUALIZACIONES
 Con Internet, index.html comprueba si hay una nueva versión al abrirse con
-permiso de carpeta o después de autorizar. Si la descarga falla
+permiso de carpeta o después de autorizar, y verifica su firma antes de
+instalarla. Si la descarga falla
 o elegís abrir con la versión instalada, la escena arranca con la última copia
 completa. Volvé a abrir la aplicación para reintentar. La carpeta versiones-app
 contiene los archivos de la aplicación.
 Al abrir con Internet y permiso de carpeta, la escena también verifica y repone
 los archivos de animaciones faltantes o dañados de la versión instalada.
+
+Si venís de una versión anterior a las actualizaciones firmadas, instalá este
+ZIP una vez de forma manual. Con la escena cerrada, copiá episodios,
+biblioteca-global y sonidos de la carpeta anterior junto al nuevo index.html.
+Abrí el nuevo index.html y autorizá su carpeta. Las próximas actualizaciones
+se podrán instalar desde la escena.
 
 
 ABRIR LA ESCENA PARA OBS EN WINDOWS
