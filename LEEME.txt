@@ -21,14 +21,16 @@ Con Internet, la escena te avisa si hay una nueva versión firmada. Podés cerra
 el aviso y seguir usando tu versión. Cuando quieras actualizar en Windows,
 cerrá la escena y el control remoto después de guardar. Hacé doble clic en
 actualizar.bat, junto a index.html. Esperá el resultado y volvé a abrir el mismo
-index.html. También podés usar actualizar.bat para restaurar archivos de la
-versión instalada que estén faltantes o dañados.
+index.html. Abrirá la versión nueva aunque el navegador muestre «Permiso
+pendiente». Autorizá la carpeta para recuperar y guardar tus episodios.
+También podés usar actualizar.bat para restaurar archivos de la versión
+instalada que estén faltantes o dañados.
 
-Si ya usabas una copia anterior a este iniciador, extraé este ZIP una vez en
-una carpeta nueva. Con la escena cerrada, copiá episodios, biblioteca-global
-y sonidos de la carpeta anterior junto al nuevo index.html. Abrilo, autorizá
-su carpeta y confirmá el episodio existente con OK o Enter. Para las próximas
-actualizaciones usá actualizar.bat.
+Para instalar el nuevo actualizador, extraé este ZIP completo en una carpeta
+nueva. Si venís de otra instalación, cerrá antes la escena y el control remoto.
+Copiá episodios, biblioteca-global y sonidos desde tu carpeta anterior junto
+al nuevo index.html. Abrilo, autorizá su carpeta y confirmá el episodio con
+OK o Enter. A partir de este ZIP, usá actualizar.bat para las próximas versiones.
 
 
 ABRIR LA ESCENA PARA OBS EN WINDOWS

@@ -17,17 +17,22 @@ window.AppUpdate = (() => {
   const repository = channelPattern.exec(channel)?.[1];
   const enabled = location.protocol === "file:" && Boolean(repository && publicKey);
   const versionPath = (revision, file = "") => `versiones-app/${revision}/${file}`;
+  const bundled = pageBuild();
   let checked = false;
 
-  function currentBuild() {
+  function pageBuild() {
     const match = /^([1-9][0-9]*):([0-9a-f]{40})$/.exec(meta("mundo-build"));
     if (!match) return null;
     const [, number, revision] = match;
     const sequence = Number(number);
+    return Number.isSafeInteger(sequence) ? { revision, sequence } : null;
+  }
+
+  function currentBuild() {
+    const build = pageBuild();
     const base = document.querySelector("base")?.getAttribute("href");
-    if (!Number.isSafeInteger(sequence) || !base
-        || new URL(base, location.href).href !== new URL(versionPath(revision), location.href).href) return null;
-    return { revision, sequence };
+    if (!build || !base || new URL(base, location.href).href !== new URL(versionPath(build.revision), location.href).href) return null;
+    return build;
   }
 
   function decodeBase64(value, maxBytes) {
@@ -169,8 +174,17 @@ window.AppUpdate = (() => {
     catch { return []; }
     if (Number.isInteger(stored?.format) && stored.format > 1) throw new Error("La versión instalada requiere un iniciador más nuevo.");
     if (stored?.format !== 1) return [];
-    const manifests = await Promise.all([stored.active, stored.previous].map(envelope => signedManifest(envelope, key).catch(() => null)));
-    return manifests.filter(Boolean).sort((left, right) => right.sequence - left.sequence);
+    const [active, previous] = await Promise.all([stored.active, stored.previous].map(envelope => signedManifest(envelope, key).catch(() => null)));
+    const latest = active || previous;
+    // Un ZIP más reciente puede compartir carpeta con un registro de una instalación anterior.
+    if (!bundled || !latest || latest.sequence < bundled.sequence) return [];
+    const conflicts = release => release.sequence === bundled.sequence
+      ? release.revision !== bundled.revision : release.revision === bundled.revision;
+    if (conflicts(latest)) return [];
+    if (active && previous && !conflicts(previous) && previous.sequence < active.sequence && previous.revision !== active.revision) {
+      return [active, previous];
+    }
+    return [latest];
   }
 
   async function getLaunchScene(folder) {

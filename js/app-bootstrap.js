@@ -1,6 +1,6 @@
 "use strict";
 
-// Este iniciador se instala con el ZIP y permanece en la carpeta de index.html.
+// El iniciador firmado conserva la escena que abre sin permiso de carpeta.
 (() => {
   const status = document.querySelector("#mundo-launch-status");
   const buildPattern = /^([1-9][0-9]*):([a-f0-9]{40})$/;
@@ -89,7 +89,7 @@
         html: JSON.parse(packageScene.textContent),
       };
       const installed = await installedScene().catch(() => null);
-      await mount(installed?.build.sequence > bundled.build.sequence ? installed : bundled);
+      await mount(installed || bundled);
       void window.AppUpdate?.announceNewVersion();
     } catch (error) {
       console.error("No se pudo abrir Mundo N Íntimos.", error);
@@ -105,7 +105,7 @@
     async reopenInstalled() {
       const installed = await installedScene().catch(() => null);
       const current = displayedBuild();
-      if (!current || !installed || installed.build.sequence <= Number(current[1])) return false;
+      if (!current || !installed || (installed.build.sequence === Number(current[1]) && installed.build.revision === current[2])) return false;
       location.reload();
       return true;
     },
