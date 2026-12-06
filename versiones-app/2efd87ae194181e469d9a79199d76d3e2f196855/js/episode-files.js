@@ -917,7 +917,8 @@ window.EpisodeFiles = (() => {
   function validateLibrary(value) {
     if (!isObject(value)) libraryInvalid();
     if (Number.isInteger(value.version) && value.version > 1) throw error("Esta biblioteca requiere una versión más nueva de la página.", "UNSUPPORTED_LIBRARY_VERSION", 409);
-    if (value.version !== 1 || !Number.isSafeInteger(value.revision) || value.revision < 0 || !Array.isArray(value.items) || value.items.length > 1000) libraryInvalid();
+    if (value.version !== 1 || !Number.isSafeInteger(value.revision) || value.revision < 0 || !Array.isArray(value.items) || value.items.length > 1000
+        || !BundledLibrary.validRemovals(value)) libraryInvalid();
     const ids = new Set();
     for (const item of value.items) {
       validateLibraryItem(item);
@@ -984,7 +985,8 @@ window.EpisodeFiles = (() => {
     return runLocked("mundo-n-global-library", async () => {
       const folder = await directory(await requireRoot(), "biblioteca-global");
       const catalog = await readLibrary(folder);
-      return { revision: catalog.revision, items: await Promise.all(catalog.items.map(item => libraryInfo(folder, item))) };
+      const uploaded = await Promise.all(catalog.items.map(item => libraryInfo(folder, item)));
+      return { revision: catalog.revision, items: [...BundledLibrary.list(catalog), ...uploaded] };
     });
   }
 
@@ -994,8 +996,10 @@ window.EpisodeFiles = (() => {
       const folder = await directory(await requireRoot(), "biblioteca-global");
       const catalog = await readLibrary(folder);
       const item = catalog.items.find(entry => entry.id === id);
-      if (!item) throw error("La imagen no se encuentra en la biblioteca global.", "LIBRARY_ASSET_MISSING", 404);
-      return libraryInfo(folder, item);
+      if (item) return libraryInfo(folder, item);
+      const bundled = BundledLibrary.list(catalog).find(entry => entry.id === id);
+      if (bundled) return bundled;
+      throw error("La imagen no se encuentra en la biblioteca global.", "LIBRARY_ASSET_MISSING", 404);
     });
   }
 
@@ -1013,6 +1017,7 @@ window.EpisodeFiles = (() => {
       const folder = await directory(await requireRoot(), "biblioteca-global", true);
       const catalog = await readLibrary(folder);
       const existing = catalog.items.find(entry => entry.id === id);
+      if (!existing && BundledLibrary.get(id)) throw error("Ese identificador está reservado para una imagen incluida.", "LIBRARY_ASSET_CONFLICT", 409);
       if (existing && ["category", "name", "width", "height"].some(key => existing[key] !== item[key])) throw error("Ese identificador ya pertenece a otra imagen.", "LIBRARY_ASSET_CONFLICT", 409);
       if (!existing && options.revision !== catalog.revision) throw error("Otra ventana cambió la biblioteca global. Actualizá la lista y volvé a cargar la imagen.", "LIBRARY_CONFLICT", 409);
       const next = existing ? catalog : validateLibrary({ ...catalog, revision: catalog.revision + 1, savedAt: new Date().toISOString(), items: [...catalog.items, item] });
@@ -1036,12 +1041,14 @@ window.EpisodeFiles = (() => {
     if (typeof id !== "string" || !ASSET_ID.test(id)) libraryInvalid();
     if (!Number.isSafeInteger(baseRevision) || baseRevision < 0) libraryInvalid("Falta la revisión de la biblioteca global.");
     return runLocked("mundo-n-global-library", async () => {
-      const folder = await directory(await requireRoot(), "biblioteca-global");
+      const root = await requireRoot();
+      let folder = await directory(root, "biblioteca-global");
       const catalog = await readLibrary(folder);
       // Reintentar una respuesta perdida no elimina otro recurso ni escribe de nuevo.
-      if (!catalog.items.some(item => item.id === id)) return { revision: catalog.revision };
-      if (baseRevision !== catalog.revision) throw error("Otra ventana cambió la biblioteca global. Actualizá la lista y volvé a eliminar el certificado.", "LIBRARY_CONFLICT", 409);
-      const next = validateLibrary({ ...catalog, revision: catalog.revision + 1, savedAt: new Date().toISOString(), items: catalog.items.filter(item => item.id !== id) });
+      if (!catalog.items.some(item => item.id === id) && !BundledLibrary.list(catalog).some(item => item.id === id)) return { revision: catalog.revision };
+      if (baseRevision !== catalog.revision) throw error("Otra ventana cambió la biblioteca global. Actualizá la lista y volvé a eliminar la imagen.", "LIBRARY_CONFLICT", 409);
+      const next = validateLibrary({ ...BundledLibrary.remove(catalog, id), revision: catalog.revision + 1, savedAt: new Date().toISOString() });
+      if (!folder) folder = await directory(root, "biblioteca-global", true);
       await writeFile(folder, ".metadata.pending.json", JSON.stringify(next) + "\n");
       await writeFile(folder, "metadata.previous.json", JSON.stringify(catalog) + "\n");
       await writeFile(folder, "metadata.json", JSON.stringify(next) + "\n");
