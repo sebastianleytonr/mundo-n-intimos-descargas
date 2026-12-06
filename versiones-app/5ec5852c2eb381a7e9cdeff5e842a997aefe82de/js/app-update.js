@@ -5,8 +5,11 @@ window.AppUpdate = (() => {
   const revisionPattern = /^[0-9a-f]{40}$/;
   const channelPattern = /^https:\/\/raw\.githubusercontent\.com\/([\w-]+\/[\w.-]+)\/refs\/heads\/main\/actualizacion\.json$/;
   const maxFile = 99 * 1024 * 1024;
+  const maxManifest = 512 * 1024;
+  const decoder = new TextDecoder();
   const meta = (page, name) => page.querySelector(`meta[name="${name}"]`)?.content;
   const channel = meta(document, "mundo-update-channel");
+  const repository = channelPattern.exec(channel)?.[1];
 
   function buildOf(page) {
     const [number, revision] = (meta(page, "mundo-build") || "").split(":");
@@ -17,12 +20,11 @@ window.AppUpdate = (() => {
   }
 
   const current = buildOf(document);
-  const repository = channelPattern.exec(channel)?.[1];
   const enabled = location.protocol === "file:" && Boolean(repository && current);
 
   function validateManifest(value) {
     const validFile = item => Number.isSafeInteger(item?.bytes) && item.bytes >= 0 && item.bytes <= maxFile && /^[0-9a-f]{64}$/.test(item.sha256);
-    if (value?.format !== 1 || !revisionPattern.test(value.revision) || !Number.isSafeInteger(value.sequence) || value.sequence < 1 || !validFile(value.index)
+    if (value?.format !== 1 || typeof value.revision !== "string" || !revisionPattern.test(value.revision) || !Number.isSafeInteger(value.sequence) || value.sequence < 1 || !validFile(value.index)
         || !Array.isArray(value.files) || value.files.length > 3000) throw new Error("El manifiesto de actualización no es válido.");
 
     const paths = new Set();
@@ -60,22 +62,33 @@ window.AppUpdate = (() => {
     }
   }
 
-  async function latestManifest() {
-    const decoder = new TextDecoder();
-    const timestamp = String(Date.now());
-    const endpoint = new URL(`https://api.github.com/repos/${repository}/contents/actualizacion.json`);
-    endpoint.search = new URLSearchParams({ ref: "main", t: timestamp });
+  const readMetadata = async (url, limit = maxManifest) =>
+    decoder.decode(await getBytes(url, limit, AbortSignal.timeout(3500)));
+
+  function repositorySnapshot(ref) {
+    return new URL(`https://raw.githubusercontent.com/${repository}/${ref}/`);
+  }
+
+  async function latestRelease() {
+    const endpoint = new URL(`https://api.github.com/repos/${repository}/git/ref/heads/main`);
+    endpoint.searchParams.set("t", String(Date.now()));
+    let snapshot;
+    let manifestText;
     try {
-      // The API reflects changes to main sooner than the raw file CDN.
-      const response = JSON.parse(decoder.decode(await getBytes(endpoint, 1024 * 1024, AbortSignal.timeout(3500))));
-      if (response.encoding !== "base64" || typeof response.content !== "string") throw new Error("Respuesta de GitHub inválida.");
-      return JSON.parse(decoder.decode(Uint8Array.from(atob(response.content), char => char.charCodeAt(0))));
+      const head = JSON.parse(await readMetadata(endpoint, 4096));
+      if (head?.ref !== "refs/heads/main" || head.object?.type !== "commit" || typeof head.object.sha !== "string" || !revisionPattern.test(head.object.sha)) {
+        throw new Error("GitHub no devolvió una revisión válida para el canal de actualización.");
+      }
+      snapshot = repositorySnapshot(head.object.sha);
+      manifestText = await readMetadata(new URL("actualizacion.json", snapshot));
     } catch {
-      // Public raw files are still available when the API rate limit is reached.
+      // The immutable release tag also works when the GitHub API is rate limited.
       const fallback = new URL(channel);
-      fallback.searchParams.set("t", timestamp);
-      return JSON.parse(decoder.decode(await getBytes(fallback, 512 * 1024, AbortSignal.timeout(3000))));
+      fallback.searchParams.set("t", String(Date.now()));
+      const manifest = validateManifest(JSON.parse(await readMetadata(fallback)));
+      return { manifest, snapshot: repositorySnapshot(`refs/tags/build-${manifest.revision}`) };
     }
+    return { manifest: validateManifest(JSON.parse(manifestText)), snapshot };
   }
 
   async function verified(data, entry) {
@@ -131,67 +144,82 @@ window.AppUpdate = (() => {
     document.body.append(dialog);
     dialog.showModal();
     return {
-      show: (done, total) => { text.textContent = `Preparando la actualización… ${done} de ${total} archivos.`; },
+      preparing: (done, total) => { text.textContent = `Preparando la actualización… ${done} de ${total} archivos.`; },
+      verifying: (done, total) => { text.textContent = `Verificando la instalación… ${done} de ${total} archivos.`; },
       close: () => dialog.remove(),
     };
   }
 
+  async function inBatches(files, signal, visit, report) {
+    let done = 0;
+    report(done, files.length);
+    for (let start = 0; start < files.length; start += 6) {
+      signal.throwIfAborted();
+      const batch = await Promise.allSettled(files.slice(start, start + 6).map(async entry => {
+        await visit(entry);
+        report(++done, files.length);
+      }));
+      const failure = batch.find(result => result.status === "rejected");
+      if (failure) throw failure.reason;
+    }
+  }
+
+  async function install(folder, snapshot, manifest, signal, status) {
+    const prefix = `${directoryName}/${manifest.revision}/`;
+    const download = async (path, entry) => {
+      const bytes = await getBytes(new URL(path, snapshot), entry.bytes, signal);
+      if (!await verified(bytes, entry)) throw new Error(`La descarga de ${path} no coincide con el manifiesto.`);
+      return bytes;
+    };
+
+    await inBatches(manifest.files, signal, async entry => {
+      const target = prefix + entry.path;
+      if (await localBytes(folder, target, entry)) return;
+      const source = await localBytes(folder, `${directoryName}/${current.revision}/${entry.path}`, entry);
+      await write(await fileAt(folder, target, true), source || await download(target, entry), signal);
+    }, status.preparing);
+
+    const html = await download("index.html", manifest.index);
+    const next = buildOf(new DOMParser().parseFromString(decoder.decode(html), "text/html"));
+    if (next?.revision !== manifest.revision || next.sequence !== manifest.sequence) throw new Error("El HTML no coincide con la versión publicada.");
+
+    // A file blocked or removed after writing must not invalidate the entry point.
+    await inBatches(manifest.files, signal, async entry => {
+      if (!await localBytes(folder, prefix + entry.path, entry)) {
+        throw new Error(`No se pudo verificar ${entry.path} en la instalación. Se mantiene la versión instalada.`);
+      }
+    }, status.verifying);
+    return { html, next };
+  }
+
   async function check(folder) {
     if (!enabled) return false;
-    const decoder = new TextDecoder();
-    const parse = bytes => new DOMParser().parseFromString(bytes, "text/html");
-    const index = await folder.getFileHandle("index.html");
-    const installedBuild = async () => buildOf(parse(await (await index.getFile()).text()));
-    const run = async () => {
+    return navigator.locks.request(`mundo-n-app-update:${location.pathname}`, { ifAvailable: true }, async lock => {
+      if (!lock) return false;
+      const index = await folder.getFileHandle("index.html");
+      const installedBuild = async () => buildOf(new DOMParser().parseFromString(await (await index.getFile()).text(), "text/html"));
       const installed = await installedBuild();
       if (!installed || installed.sequence < current.sequence) return false;
       if (installed.sequence > current.sequence) return true;
       if (installed.revision !== current.revision) return false;
-      const manifest = validateManifest(await latestManifest());
+
+      const { manifest, snapshot } = await latestRelease();
       if (manifest.sequence <= current.sequence || manifest.revision === current.revision) return false;
 
       const controller = new AbortController();
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]);
       const status = progress(controller);
       try {
-        const tag = new URL(channel.replace(/refs\/heads\/main\/actualizacion\.json$/, `refs/tags/build-${manifest.revision}/`));
-        const download = async (path, entry) => {
-          const bytes = await getBytes(new URL(path, tag), entry.bytes, signal);
-          if (!await verified(bytes, entry)) throw new Error(`La descarga de ${path} no coincide con el manifiesto.`);
-          return bytes;
-        };
-        const prefix = `${directoryName}/${manifest.revision}/`;
-        let done = 0;
-        status.show(done, manifest.files.length);
-        for (let start = 0; start < manifest.files.length; start += 6) {
-          const batch = await Promise.allSettled(manifest.files.slice(start, start + 6).map(async entry => {
-            signal.throwIfAborted();
-            const target = prefix + entry.path;
-            if (!await localBytes(folder, target, entry)) {
-              const source = await localBytes(folder, `${directoryName}/${current.revision}/${entry.path}`, entry);
-              const bytes = source || await download(target, entry);
-              await write(await fileAt(folder, target, true), bytes, signal);
-            }
-            status.show(++done, manifest.files.length);
-          }));
-          const failure = batch.find(result => result.status === "rejected");
-          if (failure) throw failure.reason;
-        }
-        const html = await download("index.html", manifest.index);
-        const next = buildOf(parse(decoder.decode(html)));
-        if (next?.revision !== manifest.revision || next.sequence !== manifest.sequence) throw new Error("El HTML no coincide con la versión publicada.");
+        const { html, next } = await install(folder, snapshot, manifest, signal, status);
         const latest = await installedBuild();
         if (!latest) return false;
         if (latest.sequence >= next.sequence) return latest.sequence > current.sequence;
-        // Publish the new entry point only after the complete version is on disk.
         await write(index, html, signal);
         return true;
       } finally {
         status.close();
       }
-    };
-
-    return navigator.locks.request(`mundo-n-app-update:${location.pathname}`, { ifAvailable: true }, lock => lock ? run() : false);
+    });
   }
 
   return Object.freeze({ enabled, check });
