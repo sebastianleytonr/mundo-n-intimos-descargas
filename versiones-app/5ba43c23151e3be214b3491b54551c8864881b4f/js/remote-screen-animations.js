@@ -9,6 +9,8 @@ window.RemoteScreenAnimations = (() => {
   const seconds = card => (card.duration / 1000).toLocaleString("es-UY", { maximumFractionDigits: 2 });
   const cardsByDuration = [...screenCards, ...cameraCards].sort((a, b) => a.duration - b.duration);
   const normalizeSearch = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
+  const pathNotice = (...urls) => urls.some(url => url && window.AnimationAssets?.exceedsWindowsFilePath(url))
+    ? window.AnimationAssets.longPathMessage : "";
 
   function cardMarkup(card) {
     const { id, label, emblem } = card;
@@ -162,6 +164,11 @@ window.RemoteScreenAnimations = (() => {
       function action(type) {
         if (row.play.disabled) return;
         closePicker(true);
+        if (type === "animation" && pathNotice(card.video)) {
+          row.error = window.AnimationAssets.longPathMessage;
+          status();
+          return;
+        }
         silenceCamera(id);
         row.pending++; row.error = "";
         const sound = type === "animation" && card.sound ? prepareCameraSound(row) : null;
@@ -199,8 +206,9 @@ window.RemoteScreenAnimations = (() => {
       const fail = reason => {
         if (cameraSounds.get(row.id) !== sound) return;
         silenceCamera(row.id);
-        row.error = reason?.name === "NotAllowedError" ? `El navegador bloqueó ${row.card.soundLabel}. Volvé a elegir la cámara para reintentar.`
-          : `Error al abrir ${row.card.soundLabel}. Conservá la carpeta assets y volvé a elegir la cámara.`;
+        row.error = pathNotice(row.card.sound) || (reason?.name === "NotAllowedError"
+          ? `El navegador bloqueó ${row.card.soundLabel}. Volvé a elegir la cámara para reintentar.`
+          : `Error al abrir ${row.card.soundLabel}. Conservá la carpeta assets y volvé a elegir la cámara.`);
         status();
       };
       audio.addEventListener("error", fail);
@@ -297,8 +305,11 @@ window.RemoteScreenAnimations = (() => {
     function playScreen(row) {
       if (!connected || !snapshot?.ready) return;
       closePicker();
-      silence(); row.error = "";
       const { card } = row;
+      const unavailable = pathNotice(card.video, card.image, card.background, ...Object.values(card.images || {}),
+        card.optionalSoundLabel ? null : card.sound);
+      if (unavailable) { row.error = unavailable; status(); return; }
+      silence(); row.error = "";
       const adjustAudioClock = card.video || card.syncSound;
       const audio = new Audio(card.sound);
       audio.preload = "auto"; audio.volume = 0; audio.loop = true;
@@ -327,14 +338,15 @@ window.RemoteScreenAnimations = (() => {
       const audioFailure = reason => {
         if (current !== entry || !entry.audio) return;
         if (!card.optionalSoundLabel) { fail(reason); return; }
-        row.error = reason?.name === "NotAllowedError" ? `El navegador bloqueó ${card.optionalSoundLabel}. Volvé a pulsar la animación para reintentar.`
-          : `Error al abrir ${card.optionalSoundLabel}. Conservá la carpeta assets y volvé a intentarlo.`;
+        row.error = pathNotice(card.sound) || (reason?.name === "NotAllowedError"
+          ? `El navegador bloqueó ${card.optionalSoundLabel}. Volvé a pulsar la animación para reintentar.`
+          : `Error al abrir ${card.optionalSoundLabel}. Conservá la carpeta assets y volvé a intentarlo.`);
         entry.audio = null;
         releaseAudio(audio);
         if (!entry.pending) silence();
         status();
       };
-      audio.addEventListener("error", () => audioFailure(new Error("No se pudo abrir el audio de la animación. Conservá la carpeta assets que acompaña a index.html.")));
+      audio.addEventListener("error", () => audioFailure(new Error("No se pudo abrir el audio de la animación. Volvé a abrir la escena con Internet para revisar sus archivos.")));
       entry.timer = setTimeout(() => fail(new Error("La escena tardó en responder. Volvé a intentarlo.")), 15000);
       // Primera llamada dentro del gesto del usuario: también funciona en file://.
       let soundReady;

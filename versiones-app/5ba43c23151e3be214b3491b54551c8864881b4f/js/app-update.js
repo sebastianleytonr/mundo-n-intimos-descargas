@@ -69,6 +69,8 @@ window.AppUpdate = (() => {
     return new URL(`https://raw.githubusercontent.com/${repository}/${ref}/`);
   }
 
+  const releaseTag = revision => repositorySnapshot(`refs/tags/build-${revision}`);
+
   async function latestRelease() {
     const endpoint = new URL(`https://api.github.com/repos/${repository}/git/ref/heads/main`);
     endpoint.searchParams.set("t", String(Date.now()));
@@ -86,9 +88,18 @@ window.AppUpdate = (() => {
       const fallback = new URL(channel);
       fallback.searchParams.set("t", String(Date.now()));
       const manifest = validateManifest(JSON.parse(await readMetadata(fallback)));
-      return { manifest, snapshot: repositorySnapshot(`refs/tags/build-${manifest.revision}`) };
+      return { manifest, snapshot: releaseTag(manifest.revision) };
     }
     return { manifest: validateManifest(JSON.parse(manifestText)), snapshot };
+  }
+
+  async function installedRelease() {
+    const snapshot = releaseTag(current.revision);
+    const manifest = validateManifest(JSON.parse(await readMetadata(new URL("actualizacion.json", snapshot))));
+    if (manifest.revision !== current.revision || manifest.sequence !== current.sequence) {
+      throw new Error("El manifiesto no corresponde a la versión instalada.");
+    }
+    return { manifest, snapshot };
   }
 
   async function verified(data, entry) {
@@ -130,27 +141,28 @@ window.AppUpdate = (() => {
     }
   }
 
-  function progress(controller) {
+  function progress(controller, repairing = false) {
     const dialog = document.createElement("dialog");
     const text = document.createElement("p");
     text.setAttribute("aria-live", "polite");
     const cancel = document.createElement("button");
     cancel.type = "button";
-    cancel.textContent = "Abrir con la versión instalada";
+    cancel.textContent = repairing ? "Omitir reparación por ahora" : "Abrir con la versión instalada";
     cancel.addEventListener("click", () => controller.abort());
     dialog.addEventListener("cancel", event => { event.preventDefault(); controller.abort(); });
-    dialog.setAttribute("aria-label", "Actualización de Mundo N Íntimos");
+    dialog.setAttribute("aria-label", repairing ? "Reparar animaciones" : "Actualización de Mundo N Íntimos");
     dialog.append(text, cancel);
     document.body.append(dialog);
     dialog.showModal();
     return {
       preparing: (done, total) => { text.textContent = `Preparando la actualización… ${done} de ${total} archivos.`; },
       verifying: (done, total) => { text.textContent = `Verificando la instalación… ${done} de ${total} archivos.`; },
+      repairing: (done, total) => { text.textContent = `Restaurando animaciones… ${done} de ${total} archivos.`; },
       close: () => dialog.remove(),
     };
   }
 
-  async function inBatches(files, signal, visit, report) {
+  async function inBatches(files, signal, visit, report = () => {}) {
     let done = 0;
     report(done, files.length);
     for (let start = 0; start < files.length; start += 6) {
@@ -164,22 +176,49 @@ window.AppUpdate = (() => {
     }
   }
 
+  async function download(snapshot, path, entry, signal) {
+    const bytes = await getBytes(new URL(path, snapshot), entry.bytes, signal);
+    if (!await verified(bytes, entry)) throw new Error(`La descarga de ${path} no coincide con el manifiesto.`);
+    return bytes;
+  }
+
+  async function repairAnimations(folder, { manifest, snapshot }) {
+    const prefix = `${directoryName}/${manifest.revision}/`;
+    const files = manifest.files.filter(entry => /^assets\/(?:screen-animations|camera-animations|reveals)\//.test(entry.path));
+    const missing = [];
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]);
+    await inBatches(files, signal, async entry => {
+      const target = prefix + entry.path;
+      if (window.AnimationAssets?.exceedsWindowsFilePath(new URL(target, location.href))) return;
+      if (!await localBytes(folder, target, entry)) missing.push(entry);
+    });
+    if (!missing.length) return;
+
+    const status = progress(controller, true);
+    try {
+      await inBatches(missing, signal, async entry => {
+        const target = prefix + entry.path;
+        const bytes = await download(snapshot, target, entry, signal);
+        await write(await fileAt(folder, target, true), bytes, signal);
+        if (!await localBytes(folder, target, entry)) throw new Error(`No se pudo verificar ${entry.path} después de restaurarlo.`);
+      }, status.repairing);
+    } finally {
+      status.close();
+    }
+  }
+
   async function install(folder, snapshot, manifest, signal, status) {
     const prefix = `${directoryName}/${manifest.revision}/`;
-    const download = async (path, entry) => {
-      const bytes = await getBytes(new URL(path, snapshot), entry.bytes, signal);
-      if (!await verified(bytes, entry)) throw new Error(`La descarga de ${path} no coincide con el manifiesto.`);
-      return bytes;
-    };
 
     await inBatches(manifest.files, signal, async entry => {
       const target = prefix + entry.path;
       if (await localBytes(folder, target, entry)) return;
       const source = await localBytes(folder, `${directoryName}/${current.revision}/${entry.path}`, entry);
-      await write(await fileAt(folder, target, true), source || await download(target, entry), signal);
+      await write(await fileAt(folder, target, true), source || await download(snapshot, target, entry, signal), signal);
     }, status.preparing);
 
-    const html = await download("index.html", manifest.index);
+    const html = await download(snapshot, "index.html", manifest.index, signal);
     const next = buildOf(new DOMParser().parseFromString(decoder.decode(html), "text/html"));
     if (next?.revision !== manifest.revision || next.sequence !== manifest.sequence) throw new Error("El HTML no coincide con la versión publicada.");
 
@@ -203,8 +242,18 @@ window.AppUpdate = (() => {
       if (installed.sequence > current.sequence) return true;
       if (installed.revision !== current.revision) return false;
 
-      const { manifest, snapshot } = await latestRelease();
-      if (manifest.sequence <= current.sequence || manifest.revision === current.revision) return false;
+      if (navigator.onLine === false) return false;
+      const release = await latestRelease().catch(() => installedRelease());
+      const { manifest, snapshot } = release;
+      const sameBuild = manifest.sequence === current.sequence && manifest.revision === current.revision;
+      if (sameBuild || manifest.sequence <= current.sequence || manifest.revision === current.revision) {
+        await repairAnimations(folder, sameBuild ? release : await installedRelease());
+        return false;
+      }
+
+      if (manifest.files.some(entry => window.AnimationAssets?.exceedsWindowsFilePath(
+        new URL(`${directoryName}/${manifest.revision}/${entry.path}`, location.href),
+      ))) throw new Error(window.AnimationAssets.longPathMessage);
 
       const controller = new AbortController();
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000)]);

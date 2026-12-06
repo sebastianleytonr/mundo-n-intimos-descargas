@@ -1,8 +1,9 @@
 MUNDO N ÍNTIMOS — TOP 10
 
-1. Extraé todo el ZIP en una carpeta y abrí index.html con Google Chrome o
-   Microsoft Edge. Si se abre otro programa, hacé clic derecho en index.html
-   y elegí «Abrir con» → Chrome o Edge.
+1. Extraé todo el ZIP en una carpeta corta, por ejemplo Descargas/Mundo.
+   Abrí index.html con Google Chrome o Microsoft Edge. Si se abre otro
+   programa, hacé clic derecho en index.html y elegí «Abrir con» →
+   Chrome o Edge.
 
 2. En «Permisos Requeridos», pulsá «Autorizar acceso» y seleccioná la carpeta
    que contiene index.html. En «Episodio», escribí o elegí el nombre y confirmalo
@@ -21,6 +22,8 @@ permiso de carpeta o después de autorizar. Si la descarga falla
 o elegís abrir con la versión instalada, la escena arranca con la última copia
 completa. Volvé a abrir la aplicación para reintentar. La carpeta versiones-app
 contiene los archivos de la aplicación.
+Al abrir con Internet y permiso de carpeta, la escena también verifica y repone
+los archivos de animaciones faltantes o dañados de la versión instalada.
 
 
 ABRIR LA ESCENA PARA OBS EN WINDOWS

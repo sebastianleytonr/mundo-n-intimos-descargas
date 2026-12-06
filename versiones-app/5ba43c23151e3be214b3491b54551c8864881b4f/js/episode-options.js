@@ -185,6 +185,7 @@ window.EpisodeOptions = (() => {
               <p class="episode-permission-location" id="episode-permission-location"></p>
               <p class="episode-permission-note" id="episode-permission-note">Seleccioná la carpeta que contiene index.html, no el archivo ni la subcarpeta episodios. Recordaremos el acceso cuando el navegador lo permita.</p>
             </div>
+            <p class="episode-permission-note">Si el navegador avisa que una ruta es demasiado larga, extraé el ZIP en una carpeta corta, como Descargas/Mundo, y abrí el nuevo index.html. Para recuperar tus datos, copiá las carpetas episodios, biblioteca-global y sonidos junto al nuevo archivo y autorizá la carpeta.</p>
             <div class="episode-permission-actions">
               <button type="button" class="episode-action episode-action-primary" id="episode-permission-authorize">Autorizar acceso</button>
               <button type="button" class="episode-action episode-action-primary" id="episode-permission-continue" hidden>Ir a Episodio</button>
