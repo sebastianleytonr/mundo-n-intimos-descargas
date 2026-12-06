@@ -175,6 +175,7 @@ window.EpisodeOptions = (() => {
           <div class="episode-permission-card">
             <p class="episode-permission-status" id="episode-permission-status" role="status" aria-live="polite"></p>
             <h2>Guardar en esta computadora</h2>
+            <p class="episode-permission-note" id="episode-app-version" hidden></p>
             <p id="episode-permission-help"></p>
             <div id="episode-permission-instructions">
               <ol class="episode-permission-steps" id="episode-permission-steps">
@@ -229,6 +230,12 @@ window.EpisodeOptions = (() => {
     const permissionAuthorize = mount.querySelector("#episode-permission-authorize");
     const permissionContinue = mount.querySelector("#episode-permission-continue");
     const permissionFeedback = mount.querySelector("#episode-permission-feedback");
+    const appVersion = document.querySelector('meta[name="mundo-build"]')?.content.split(":")[0];
+    if (appVersion) {
+      const versionNote = mount.querySelector("#episode-app-version");
+      versionNote.textContent = `Versión instalada ${appVersion}`;
+      versionNote.hidden = false;
+    }
     if (EpisodeStorage.local) {
       const folderUrl = new URL(".", location.href);
       permissionLocation.textContent = decodeURIComponent(folderUrl.pathname).replace(/^\/([A-Za-z]:\/)/, "$1");
