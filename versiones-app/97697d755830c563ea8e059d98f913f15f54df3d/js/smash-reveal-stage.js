@@ -208,14 +208,14 @@ window.SmashRevealStage = (() => {
       const node = actor(fighter, { size, x: right ? W - size - 10 : 10, y: t.cy - size / 2, flip: right, ...options });
       return node;
     }
-    function impact() {
+    function impact(options) {
       if (impacted || !alive()) return;
       impacted = true;
       stage.dataset.phase = "impact";
       stage.dataset.impact = "true";
       window.RevealDiagnostics?.record("Impacto", trace);
       cast?.impact();
-      context.onImpact?.();
+      context.onImpact?.(options);
     }
     function phase(value) { if (!alive()) throw cancelled; stage.dataset.phase = value; }
     function hide() { card.style.opacity = "0"; }

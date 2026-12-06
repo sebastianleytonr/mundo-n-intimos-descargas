@@ -6,6 +6,12 @@
 .smash-avatar, .smash-avatar svg, .smash-prop svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .smash-prop { z-index: 5; }
 .smash-avatar { transform-origin: 50% 50%; }
+.dino-reveal-actor, .dino-ground-ring, .dino-ground-dust { position: absolute; z-index: 4; }
+.dino-reveal-facing, .dino-reveal-figure { position: absolute; inset: 0; }
+.dino-reveal-figure { background: url("../assets/reveals/dino-chan.webp") 0 0 / 500% 400% no-repeat; }
+.dino-ground-shadow { position: absolute; left: 51%; top: 93%; width: 37%; height: 6%; border-radius: 50%; background: radial-gradient(ellipse, #241526b8, transparent 70%); opacity: .58; }
+.dino-ground-ring { z-index: 3; border: max(2px, .32cqh) solid #ffdb94; border-radius: 50%; box-shadow: 0 0 .6cqh #ffa95f, inset 0 0 .4cqh #fff2ca; }
+.dino-ground-dust { border-radius: 50%; background: radial-gradient(ellipse at 35% 33%, #ffe4b0 5%, #cc9765 47%, #8d675b66 68%, transparent 73%); }
 .mario-pose, .link-pose, .zelda-pose { visibility: hidden; }
 .zelda-bow { filter: drop-shadow(0 0 .5px #ffdd83); }
 .link-sword { transform-box: view-box; transform-origin: 79.1667% 58.3333%; }

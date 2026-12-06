@@ -45,3 +45,5 @@ Las copias transparentes de las poses de Brawl de Fox y Ness proceden del archiv
 En el primer grupo de 43 luchadores, las poses de Kirby y de otros 19 personajes se crearon con ImageGen. En la ampliación a 60 se usó ImageGen para las tres poses de Byleth, Mythra, Marth, Min Min, Cloud, Kazuya, R.O.B. y Sephiroth.
 
 Las láminas compartidas de accesorios y efectos también se crearon con ImageGen. La de los nuevos luchadores incluye la fruta, el fantasma y el punto de Pac-Man, la burbuja, el pétalo, el iceberg, el Arwing, la peonza, la nota musical, la pluma negra, el grimorio y el cristal de luz.
+
+Las poses de Dino-chan se extrajeron de la [animación de pantalla completa incluida en el proyecto](../screen-animations/a-la-caza.webm).

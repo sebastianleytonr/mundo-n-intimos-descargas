@@ -85,13 +85,15 @@ window.RevealAnimations = (() => {
         const stylesheet = document.querySelector('link[href="css/smash-reveals.css"]');
         const common = [];
         if (!stylesheet?.sheet || stylesheet.dataset.loadError) common.push("css/smash-reveals.css");
-        if (!window.SmashRevealArt?.sprite) common.push("js/smash-reveal-art.js");
         if (!window.SmashRevealStage?.play) common.push("js/smash-reveal-stage.js");
         const affected = new Map();
         let found = 0;
         for (const entry of catalog) {
           const problems = [...common, ...entry.resources.filter(path => missing.has(path))];
-          if (entry.fighter === "kirby") {
+          if (entry.fighter && !window.SmashRevealArt?.sprite) problems.push("js/smash-reveal-art.js");
+          if (entry.id === "dino-chan") {
+            if (!window.DinoChanReveal?.play) problems.push("js/dino-chan-reveal.js");
+          } else if (entry.fighter === "kirby") {
             if (!window.KirbyReveal?.play) problems.push("js/kirby-reveal.js");
             if (!window.KirbyRevealFX?.create) problems.push("js/kirby-reveal-fx.js");
           } else if (!window.SmashCastFX?.create) problems.push("js/smash-cast-fx.js");
@@ -193,7 +195,7 @@ window.RevealAnimations = (() => {
     else { context.onImpact?.(); await RevealEffects.playRandom("cover", context); }
   }
   function cancelFor(root) { animations.forEach(animation => animation.cancelFor?.(root)); }
-  function list() { return [...animations].map(([id, item]) => ({ id, label: item.label, group: "smash", entrance: item.entrance || "" })); }
+  function list() { return [...animations].map(([id, item]) => ({ id, label: item.label, group: item.group || "smash", entrance: item.entrance || "" })); }
   async function playTest(id, context) {
     window.RevealDiagnostics?.record("Test solicitado", { source: "Test", id });
     if (!animations.has(id)) throw new Error("Animación de prueba desconocida.");

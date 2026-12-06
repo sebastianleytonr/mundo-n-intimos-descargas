@@ -27,7 +27,7 @@ window.RevealDiagnostics = (() => {
     "app", "episode-options", "rank-viewer", "reveal-animations", "reveal-effects", "reveal-rotation", "reveal-test",
     "certificate-flight", "certificate-placement", "camera-images",
     "smash-cast-a", "smash-cast-b", "smash-cast-c", "smash-guests-d", "smash-guests-e", "smash-guests-f",
-    "smash-cast-fx", "smash-cast", "smash-reveal-art", "smash-reveal-stage", "smash-reveals", "kirby-reveal", "kirby-reveal-fx",
+    "smash-cast-fx", "smash-cast", "smash-reveal-art", "smash-reveal-stage", "smash-reveals", "kirby-reveal", "kirby-reveal-fx", "dino-chan-reveal",
   ];
   const programFiles = [...modules.map(name => `js/${name}.js`),
     "css/smash-reveals.css", "css/reveal-animations.css", "css/reveal-test.css", "css/camera-menu.css"];
@@ -184,6 +184,7 @@ window.RevealDiagnostics = (() => {
     const expected = {
       "reveal-animations": window.RevealAnimations, "reveal-test": window.RevealTest,
       "smash-reveals": window.SmashReveals, "smash-reveal-art": window.SmashRevealArt,
+      "dino-chan-reveal": window.DinoChanReveal,
       "smash-reveal-stage": window.SmashRevealStage, "certificate-flight": window.CertificateFlight,
       "certificate-placement": window.CertificatePlacement, "camera-images": window.CameraImages,
     };

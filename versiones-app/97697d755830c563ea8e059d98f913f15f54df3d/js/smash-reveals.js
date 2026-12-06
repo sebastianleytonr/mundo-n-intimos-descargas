@@ -618,18 +618,26 @@ window.SmashReveals = (() => {
   function fighterResource(fighter) {
     return fighter === "kirby" ? "assets/reveals/kirby.webp" : `assets/reveals/fighters/${fighter}.webp`;
   }
-  const catalog = Object.freeze(definitions.map(([fighter, label, entrance, description, ...sheets]) => {
-    const resources = Object.freeze([fighterResource(fighter), ...sheets.map(file => `assets/reveals/${file}`)]);
-    return Object.freeze({ id: `smash-${fighter}`, fighter, label, entrance, description, resources });
-  }));
-  for (const entry of catalog) {
-    RevealEffects.register(entry.id, context => SmashRevealStage.play(context, entry.id, sequences[entry.fighter]));
+  function register(entry, sequence, options) {
+    RevealEffects.register(entry.id, context => SmashRevealStage.play(context, entry.id, sequence));
     RevealAnimations.define(entry.id, {
-      label: entry.label, description: entry.description, entrance: entry.entrance, resources: entry.resources, group: "smash", initial: true,
-      preview(mount) { const frame = document.createElement("span"); frame.className = "smash-preview"; frame.append(SmashRevealArt.sprite(entry.fighter)); mount.append(frame); },
+      ...entry, ...options, initial: true,
       play: context => RevealEffects.play(entry.id, context),
       cancelFor: root => SmashRevealStage.cancelFor(root, entry.id),
     });
+    return Object.freeze(entry);
   }
-  return Object.freeze({ catalog, fighterResource });
+  const catalog = definitions.map(([fighter, label, entrance, description, ...sheets]) => {
+    const resources = Object.freeze([fighterResource(fighter), ...sheets.map(file => `assets/reveals/${file}`)]);
+    return register({ id: `smash-${fighter}`, fighter, label, entrance, description, resources }, sequences[fighter], {
+      group: "smash",
+      preview(mount) { const frame = document.createElement("span"); frame.className = "smash-preview"; frame.append(SmashRevealArt.sprite(fighter)); mount.append(frame); },
+    });
+  });
+  catalog.push(register({
+    id: "dino-chan", label: "Dino-chan", entrance: "Cabezazo al piso",
+    description: "Golpea el piso con la cabeza y el impacto hace caer el cartel del puesto elegido.",
+    resources: Object.freeze(["assets/reveals/dino-chan.webp"]),
+  }, scene => DinoChanReveal.play(scene), { group: "invitados" }));
+  return Object.freeze({ catalog: Object.freeze(catalog), fighterResource });
 })();

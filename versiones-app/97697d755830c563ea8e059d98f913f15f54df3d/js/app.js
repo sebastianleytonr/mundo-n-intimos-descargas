@@ -152,9 +152,10 @@ async function confirmReveal(slot, block, placeholder, confirmation) {
   EpisodeSave.changed();
 
   let impactPlayed = false;
-  const onImpact = () => {
+  const onImpact = ({ uncover = false } = {}) => {
     if (impactPlayed || !slot.isConnected || slot.closest(".ranking-row").hidden) return;
     impactPlayed = true;
+    if (uncover) slot.dataset.revealStage = "image";
     EpisodeSounds.playReveal();
   };
 
@@ -171,9 +172,10 @@ async function confirmReveal(slot, block, placeholder, confirmation) {
     if (!slot.isConnected) return;
     onImpact();
     placeholder.remove();
+    const needsImageEntrance = slot.dataset.revealStage === "cover";
     slot.dataset.revealStage = "image";
     try {
-      if (!slot.closest(".ranking-row").hidden) await RevealEffects.playRandom("image", { image: slot.querySelector(".rank-image"), slot });
+      if (needsImageEntrance && !slot.closest(".ranking-row").hidden) await RevealEffects.playRandom("image", { image: slot.querySelector(".rank-image"), slot });
     } catch (error) {
       window.RevealDiagnostics?.record("Error de reproducción", { source: "Ranking", rank, id: coverDecision.id, phase: "imagen", error });
       console.warn("No se pudo completar la entrada de la imagen:", error);
