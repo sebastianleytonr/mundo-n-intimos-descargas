@@ -173,14 +173,18 @@
   box-shadow: 0 .5cqh 2cqh rgb(10 5 12 / 28%);
 }
 .a-la-caza { z-index: 102; }
-.a-la-caza video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.peladas-nucleares { z-index: 102; }
+.nuclear-fragments { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nuclear-fractured, .scene:has(.rank-viewer.nuclear-fractured) .rank-viewer-focus { opacity: 0 !important; pointer-events: none; }
+.ranking-block:has(.rank-slot.nuclear-fractured) { border-color: transparent !important; }
+.a-la-caza video, .peladas-nucleares video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .rat-invasion { z-index: 102; }
 .rat-invasion canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 .4cqw .45cqw #210a11b8); }
 @media (prefers-reduced-motion: no-preference) {
   .preview-surface:has(> .a-la-caza) .rank-slot { transform-origin: 50% 95%; }
   .preview-surface:has(> .a-la-caza) .camera-block { transform-origin: 50% 8%; }
 }
-.kevin-dan-love { z-index: 102; }
+.kevin-dan-love, .kevin-dan-samus { z-index: 102; }
 /* 0–2,24 s: la misma entrada de Sofi. 3,12 s: patada de Kevin.
    4,8–6,6 s: Kevin vuelve con Dan. 6,75–10,4 s: corazones y besitos. */
 .kevin-dan-love .camera-animation-walker { animation-duration: var(--screen-duration); }
@@ -234,6 +238,7 @@
   20% { opacity: 1; }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.3) rotate(20deg); }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .aii-chan-diabla::before, .diabla-fire::before,
   .diabla-fire::after { animation: none; }

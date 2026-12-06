@@ -178,7 +178,7 @@ window.RevealDiagnostics = (() => {
     const position = errorLocation(event.reason?.stack);
     if (position) issue("Error de ejecución asíncrona · " + describeError(event.reason, position));
   });
-  document.addEventListener("DOMContentLoaded", () => {
+  function checkStartup() {
     // Los scripts clásicos de file:// pueden producir un ErrorEvent sin archivo ni
     // excepción. El resultado de su inicialización también es observable localmente.
     const expected = {
@@ -192,7 +192,8 @@ window.RevealDiagnostics = (() => {
     }
     if (!view && !startupIssues.size) issue("El panel de diagnóstico de Opciones no llegó a inicializarse.");
     offerEmergencyView();
-  });
+  }
+  document.addEventListener("DOMContentLoaded", checkStartup, { once: true });
   append("Registro iniciado");
-  return Object.freeze({ record, report, mount, setAssetResult });
+  return Object.freeze({ record, report, mount, setAssetResult, checkStartup });
 })();

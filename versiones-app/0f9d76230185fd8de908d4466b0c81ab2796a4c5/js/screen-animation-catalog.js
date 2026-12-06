@@ -4,6 +4,9 @@
 window.ScreenAnimationCatalog = (() => {
   const base = new URL("../assets/screen-animations/", document.currentScript.src);
   const cameraAsset = file => new URL(`../camera-animations/${file}`, base).href;
+  const loveCast = { sofi: cameraAsset("sofi.png"), kevin: cameraAsset("kevin.png"), dan: cameraAsset("dan.png") };
+  const loveChainCast = Object.fromEntries(["kevin", "dan", "poe", "aii-chan", "rockin", "coffee", "liten"]
+    .map(name => [name, new URL(`love-chain/${name}.webp`, base).href]));
   return [
     {
       id: "divine-descent", label: "Descenso celestial", duration: 10000,
@@ -11,8 +14,24 @@ window.ScreenAnimationCatalog = (() => {
     },
     {
       id: "kevin-dan-love", label: "Kevin y Dan", duration: 12000,
-      images: { sofi: cameraAsset("sofi.png"), kevin: cameraAsset("kevin.png"), dan: cameraAsset("dan.png") },
+      images: loveCast, castLabel: "Sofi, Kevin y Dan",
       sound: cameraAsset("kisses.wav"), optionalSoundLabel: "los besitos", volume: .78, emblem: "💋",
+    },
+    {
+      id: "kevin-dan-samus", label: "Kevin, Dan y Samus", duration: LoveChainTimeline.danSamus.duration,
+      images: { kevin: loveChainCast.kevin, dan: loveChainCast.dan, samus: new URL("dan-samus/samus.webp", base).href,
+        samusKiss: new URL("dan-samus/samus-kiss.webp", base).href },
+      castLabel: "Kevin, Dan y Samus", sound: "dan-samus/score.mp3",
+      optionalSoundLabel: "la música y los efectos", syncSound: true, volume: .86, emblem: "💋",
+    },
+    {
+      id: "love-chain", label: "Cadena de amor", duration: LoveChainTimeline.duration,
+      images: loveChainCast, castLabel: "Cadena de amor",
+      sound: "love-chain/score.mp3", syncSound: true, volume: .86, emblem: "💞",
+    },
+    {
+      id: "peladas-nucleares", label: "Liten y Coffee · Fricción nuclear", duration: 10000,
+      video: "friccion-nuclear.webm", sound: "friccion-nuclear.wav", emblem: "💥",
     },
     {
       id: "mario-figueroa", label: "Mario Figueroa", duration: 17413,

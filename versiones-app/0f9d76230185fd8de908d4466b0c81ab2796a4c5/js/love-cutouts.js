@@ -44,9 +44,8 @@ window.LoveCutouts = (() => {
     return walker;
   }
 
-  async function buildDuo(layer, images) {
-    const cast = ["sofi", "kevin", "dan"].map(name =>
-      addCharacter(layer, images[name], `camera-duo-${name}`));
+  async function buildDuo(layer, { images }) {
+    const cast = Object.entries(images).map(([name, src]) => addCharacter(layer, src, `camera-duo-${name}`));
     addParticles(layer, [
       ["♥", 44, 43, -17, -28, 6.75, -18], ["💋", 50, 36, 9, -25, 7.0, 16],
       ["♥", 64, 52, 18, -32, 7.25, 12], ["♥", 31, 59, -14, -25, 7.55, -12],

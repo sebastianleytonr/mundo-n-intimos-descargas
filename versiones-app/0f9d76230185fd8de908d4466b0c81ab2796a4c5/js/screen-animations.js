@@ -121,7 +121,7 @@ window.ScreenAnimations = (() => {
 
   async function prepareVideo(entry, card, surface) {
     const { layer } = entry;
-    let detachFootsteps;
+    let detachSceneEffect;
     const video = document.createElement("video");
     video.muted = true; // La pista de la animación sale una sola vez por el control.
     video.playsInline = true;
@@ -131,7 +131,7 @@ window.ScreenAnimations = (() => {
       video.onloadeddata = resolve;
       video.onerror = () => reject(video.error);
       entry.cleanup = () => {
-        detachFootsteps?.();
+        detachSceneEffect?.();
         video.onloadeddata = video.onplaying = video.onended = video.onerror = null;
         video.pause();
         video.removeAttribute("src");
@@ -143,7 +143,8 @@ window.ScreenAnimations = (() => {
 
     return () => {
       if (card.id === "aii-chan-diabla") buildDiabla(layer, video, card);
-      if (card.id === "a-la-caza") detachFootsteps = HuntFootsteps.attach(video, surface);
+      if (card.id === "a-la-caza") detachSceneEffect = HuntFootsteps.attach(video, surface);
+      if (card.id === "peladas-nucleares") detachSceneEffect = NuclearFracture.attach(video, surface, layer);
       const intro = card.intro || 0;
       const stop = () => { if (active === entry) cancel(); };
       video.onerror = stop;
@@ -192,8 +193,15 @@ window.ScreenAnimations = (() => {
         startEffect = await JeanCarlos.prepare(layer, card);
       } else if (id === "rat-invasion") {
         startEffect = await RatInvasion.prepare(layer, card, surface);
+      } else if (id === "love-chain" || id === "kevin-dan-samus") {
+        const animation = id === "love-chain" ? LoveChain : DanSamus;
+        await animation.preload(card.images);
+        startEffect = () => {
+          const playback = animation.play(layer, entry.startedAt);
+          return () => playback.stop();
+        };
       } else if (card.images) {
-        await LoveCutouts.buildDuo(layer, card.images);
+        await LoveCutouts.buildDuo(layer, card);
       } else {
         const image = new Image();
         image.alt = ""; image.draggable = false; image.src = card.image;
@@ -205,7 +213,7 @@ window.ScreenAnimations = (() => {
       cancel();
       const resource = card.video ? `el video de ${card.label}`
         : id === "gracias-jean-carlos" ? "las ilustraciones del duelo"
-          : card.images ? "una de las imágenes de Sofi, Kevin y Dan" : "el personaje";
+          : card.images ? `una de las imágenes de ${card.castLabel}` : "el personaje";
       throw new Error(`No se pudo abrir ${resource}. Conservá la carpeta assets que acompaña a index.html.`, { cause: error });
     }
     if (active !== entry) return get();
@@ -215,7 +223,12 @@ window.ScreenAnimations = (() => {
     if (startVideo) {
       startVideo();
     } else {
-      if (startEffect) entry.cleanup = startEffect();
+      try {
+        if (startEffect) entry.cleanup = startEffect();
+      } catch (error) {
+        cancel();
+        throw new Error(`No se pudo iniciar ${card.label}. Volvé a intentar la animación.`, { cause: error });
+      }
       layer.addEventListener("animationend", event => {
         if (event.target === layer && active === entry) cancel();
       });
@@ -235,7 +248,9 @@ window.ScreenAnimations = (() => {
       episode = name;
     });
     GlobalSave.subscribe(() => { if (!GlobalSave.isReady()) cancel(); });
-    window.addEventListener("episode-layout-change", () => { if (active?.id === "rat-invasion") cancel(); });
+    window.addEventListener("episode-layout-change", () => {
+      if (active?.id === "rat-invasion" || active?.id === "peladas-nucleares") cancel();
+    });
     window.addEventListener("pagehide", cancel);
   }
   return Object.freeze({ start, play, cancel, get, list: () => catalog.map(({ id, label, duration }) => ({ id, duration, label: window.AnimationNames?.get(id, label) ?? label })),

@@ -265,7 +265,6 @@ window.EpisodeOptions = (() => {
     };
 
     let busy = false;
-    let checkedAppUpdate = false;
     const reveal = RevealAnimations.startPanel(mount.querySelector("#episode-panel-reveal"));
     const sounds = EpisodeSounds.startPanel(mount.querySelector("#episode-panel-sounds"), {
       setBusy(value) { busy = value; controls(); },
@@ -702,18 +701,6 @@ window.EpisodeOptions = (() => {
       }
     }
 
-    async function applyAppUpdate() {
-      if (checkedAppUpdate) return false;
-      checkedAppUpdate = true;
-      const updated = await EpisodeFiles.checkAppUpdate().catch(error => {
-        console.warn("No se pudo completar la actualización de Mundo N Íntimos.", error);
-        return false;
-      });
-      if (!updated || changing || EpisodeSave.getEpisodeName()) return false;
-      location.reload();
-      return true;
-    }
-
     async function authorizeAccess() {
       if (busy || !EpisodeStorage.local) return;
       busy = true;
@@ -725,7 +712,7 @@ window.EpisodeOptions = (() => {
         // Primera espera del clic: mantiene la activación que exige el navegador.
         const folder = await EpisodeFiles.ensureAppFolder();
         online = folder.ready;
-        if (online && await applyAppUpdate()) return;
+        if (online && !changing && !EpisodeSave.getEpisodeName() && await window.AppBootstrap?.reopenInstalled()) return;
         await GlobalSave.initialize();
         await refreshNames();
         ImageLibrary.refresh().catch(() => {});
@@ -905,7 +892,6 @@ window.EpisodeOptions = (() => {
             showPermissions();
             return;
           }
-          if (restoreEpisode && await applyAppUpdate()) return;
         } else {
           const health = await request("/api/health", { signal: AbortSignal.timeout(5000) });
           if (!health.ok || health.stateVersion !== 1) throw new Error("Abrí index.html directamente para usar el guardado en una carpeta.");

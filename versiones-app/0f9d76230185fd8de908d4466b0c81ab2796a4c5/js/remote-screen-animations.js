@@ -346,7 +346,7 @@ window.RemoteScreenAnimations = (() => {
         if (!entry.pending) silence();
         status();
       };
-      audio.addEventListener("error", () => audioFailure(new Error("No se pudo abrir el audio de la animación. Volvé a abrir la escena con Internet para revisar sus archivos.")));
+      audio.addEventListener("error", () => audioFailure(new Error("No se pudo abrir el audio de la animación. Conservá la carpeta assets junto a index.html y volvé a intentarlo.")));
       entry.timer = setTimeout(() => fail(new Error("La escena tardó en responder. Volvé a intentarlo.")), 15000);
       // Primera llamada dentro del gesto del usuario: también funciona en file://.
       let soundReady;

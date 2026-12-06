@@ -436,11 +436,6 @@ window.EpisodeFiles = (() => {
     return root;
   }
 
-  async function checkAppUpdate(report) {
-    if (ready && window.AppUpdate?.enabled) return window.AppUpdate.check(await requireRoot(), report);
-    return false;
-  }
-
   async function directory(parent, name, create = false) {
     try { return await parent.getDirectoryHandle(name, { create }); }
     catch (cause) { if (!create && missing(cause)) return null; throw cause; }
@@ -1304,5 +1299,5 @@ window.EpisodeFiles = (() => {
     imageUrls.clear();
   });
 
-  return Object.freeze({ supported, initialize, chooseFolder, ensurePermission, ensureAppFolder: ensurePermission, getStatus, checkAppUpdate, hasAdminFile, listEpisodes, getEpisode, saveState, importStreamer, saveFilterAsset, getFilterAsset, getInstantImageAsset, saveInstantImageAsset, getSceneMediaAsset, saveSceneMediaAsset, getSoundAsset, saveSoundAsset, listLibrary, getLibraryImage, saveLibraryImage, deleteLibraryImage, getGlobalState, saveGlobalState, getGlobalFilterAsset, saveGlobalFilterAsset, getGlobalSoundAsset, saveGlobalSoundAsset, listSoundFolder, migrateGlobalAssets, readCameraEffectAsset });
+  return Object.freeze({ supported, initialize, chooseFolder, ensurePermission, ensureAppFolder: ensurePermission, getStatus, hasAdminFile, listEpisodes, getEpisode, saveState, importStreamer, saveFilterAsset, getFilterAsset, getInstantImageAsset, saveInstantImageAsset, getSceneMediaAsset, saveSceneMediaAsset, getSoundAsset, saveSoundAsset, listLibrary, getLibraryImage, saveLibraryImage, deleteLibraryImage, getGlobalState, saveGlobalState, getGlobalFilterAsset, saveGlobalFilterAsset, getGlobalSoundAsset, saveGlobalSoundAsset, listSoundFolder, migrateGlobalAssets, readCameraEffectAsset });
 })();

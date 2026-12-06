@@ -1,0 +1,14 @@
+.love-stage {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #08050f;
+  container-type: size;
+}
+
+.love-chain-canvas {
+  display: block;
+  inline-size: min(100cqw, 177.7778cqh);
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+}
