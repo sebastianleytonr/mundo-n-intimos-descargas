@@ -18,19 +18,19 @@ window.ScreenAnimationCatalog = (() => {
       sound: cameraAsset("kisses.wav"), optionalSoundLabel: "los besitos", volume: .78, emblem: "💋",
     },
     {
-      id: "kevin-dan-samus", label: "Kevin, Dan y Samus", duration: LoveChainTimeline.danSamus.duration,
+      id: "kevin-dan-samus", createdAt: "2026-12-06T19:25:16-03:00", label: "Kevin, Dan y Samus", duration: LoveChainTimeline.danSamus.duration,
       images: { kevin: loveChainCast.kevin, dan: loveChainCast.dan, samus: new URL("dan-samus/samus.webp", base).href,
         samusKiss: new URL("dan-samus/samus-kiss.webp", base).href },
       castLabel: "Kevin, Dan y Samus", sound: "dan-samus/score.mp3",
       optionalSoundLabel: "la música y los efectos", syncSound: true, volume: .86, emblem: "💋",
     },
     {
-      id: "love-chain", label: "Cadena de amor", duration: LoveChainTimeline.duration,
+      id: "love-chain", createdAt: "2026-12-06T19:25:16-03:00", label: "Cadena de amor", duration: LoveChainTimeline.duration,
       images: loveChainCast, castLabel: "Cadena de amor",
       sound: "love-chain/score.mp3", syncSound: true, volume: .86, emblem: "💞",
     },
     {
-      id: "peladas-nucleares", label: "Liten y Coffee · Fricción nuclear", duration: 10000,
+      id: "peladas-nucleares", createdAt: "2026-12-06T19:25:16-03:00", label: "Liten y Coffee · Fricción nuclear", duration: 10000,
       video: "friccion-nuclear.webm", sound: "friccion-nuclear.wav", emblem: "💥",
     },
     {
@@ -58,11 +58,11 @@ window.ScreenAnimationCatalog = (() => {
       video: "rockin-bowser.mp4", sound: "rockin-bowser.mp4", emblem: "🎷",
     },
     {
-      id: "a-la-caza", label: "dino-chan", duration: 12347,
+      id: "a-la-caza", createdAt: "2026-12-06T10:50:31-03:00", label: "dino-chan", duration: 12347,
       video: "a-la-caza.webm", sound: "a-la-caza.webm", optionalSoundLabel: "las pisadas", emblem: "🐾",
     },
     {
-      id: "rat-invasion", label: "ratinXclein", duration: 9600,
+      id: "rat-invasion", createdAt: "2026-12-06T10:50:31-03:00", label: "ratinXclein", duration: 9600,
       image: "rata-poses.png", sound: "rata-pisadas-y-mordida.wav",
       optionalSoundLabel: "las pisadas y la mordida", volume: .65, emblem: "🐀",
     },

@@ -7,7 +7,11 @@ window.RemoteScreenAnimations = (() => {
   const cameraCards = window.CameraAnimationCatalog;
   const cameraIds = [1, 2, 3, 4, 5, 6];
   const seconds = card => (card.duration / 1000).toLocaleString("es-UY", { maximumFractionDigits: 2 });
-  const cardsByDuration = [...screenCards, ...cameraCards].sort((a, b) => a.duration - b.duration);
+  // Los registros anteriores al historial disponible comparten una fecha aproximada.
+  const firstKnownDate = "2026-12-04T02:08:46-03:00";
+  // Las fechas del catálogo usan el mismo formato ISO y zona horaria.
+  const cardsByCreation = [...screenCards, ...cameraCards].sort((a, b) =>
+    (b.createdAt || firstKnownDate).localeCompare(a.createdAt || firstKnownDate));
   const normalizeSearch = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es");
   const pathNotice = (...urls) => urls.some(url => url && window.AnimationAssets?.exceedsWindowsFilePath(url))
     ? window.AnimationAssets.longPathMessage : "";
@@ -46,7 +50,7 @@ window.RemoteScreenAnimations = (() => {
       <input id="animation-search" type="search" placeholder="Escribí parte del nombre…" autocomplete="off" />
       <p class="remote-camera-notice" role="status"></p>
       <p id="animation-search-status" class="feedback" role="status"></p>
-      ${cardsByDuration.map(cardMarkup).join("")}
+      ${cardsByCreation.map(cardMarkup).join("")}
       <p class="camera-intro">Para transmitir las animaciones con sonido, incluí el audio de este control remoto en la captura.</p>`;
     const notice = container.querySelector(".remote-camera-notice");
     const search = container.querySelector("#animation-search");
@@ -138,7 +142,7 @@ window.RemoteScreenAnimations = (() => {
       });
       return { id, element, title, update };
     }
-    editors.push(...cardsByDuration.map(card => nameEditor(card.id, card.label)));
+    editors.push(...cardsByCreation.map(card => nameEditor(card.id, card.label)));
 
     function filterCards() {
       const query = normalizeSearch(search.value.trim());
