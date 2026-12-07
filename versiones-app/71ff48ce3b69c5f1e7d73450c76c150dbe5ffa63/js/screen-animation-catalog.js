@@ -9,6 +9,10 @@ window.ScreenAnimationCatalog = (() => {
     .map(name => [name, new URL(`love-chain/${name}.webp`, base).href]));
   return [
     {
+      id: "liten-vs-poe", createdAt: "2026-12-07T01:29:27-03:00", label: "Liten vs Poe", duration: 14700,
+      video: "liten-vs-poe.mp4", sound: "liten-vs-poe.mp4", emblem: "🏁",
+    },
+    {
       id: "divine-descent", label: "Descenso celestial", duration: 10000,
       image: "celestial-character.webp", sound: "angelic.wav", emblem: "✧",
     },

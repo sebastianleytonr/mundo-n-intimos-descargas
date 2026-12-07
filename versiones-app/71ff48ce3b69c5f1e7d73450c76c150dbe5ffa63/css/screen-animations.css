@@ -173,11 +173,13 @@
   box-shadow: 0 .5cqh 2cqh rgb(10 5 12 / 28%);
 }
 .a-la-caza { z-index: 102; }
+.liten-vs-poe { z-index: 102; background: black; }
 .peladas-nucleares { z-index: 102; }
 .nuclear-fragments { position: absolute; inset: 0; width: 100%; height: 100%; }
 .nuclear-fractured, .scene:has(.rank-viewer.nuclear-fractured) .rank-viewer-focus { opacity: 0 !important; pointer-events: none; }
 .ranking-block:has(.rank-slot.nuclear-fractured) { border-color: transparent !important; }
-.a-la-caza video, .peladas-nucleares video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.a-la-caza video, .peladas-nucleares video,
+.liten-vs-poe video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .rat-invasion { z-index: 102; }
 .rat-invasion canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 .4cqw .45cqw #210a11b8); }
 @media (prefers-reduced-motion: no-preference) {
