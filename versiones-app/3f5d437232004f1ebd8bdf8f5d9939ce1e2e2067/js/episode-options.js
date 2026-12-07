@@ -32,9 +32,11 @@ window.EpisodeOptions = (() => {
     const mount = document.createElement("div");
     mount.className = "episode-options";
     mount.innerHTML = `
-      <button type="button" class="episode-settings-button" id="episode-settings-button" aria-label="Opciones del episodio" title="Opciones del episodio" aria-haspopup="dialog" aria-controls="episode-options-dialog">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.2 3-.6 2.1a8 8 0 0 0-1.5.9L5 5.5 2.7 9.4l1.5 1.5a9 9 0 0 0 0 2.2l-1.5 1.5L5 18.5l2.1-.5a8 8 0 0 0 1.5.9l.6 2.1h4.6l.6-2.1a8 8 0 0 0 1.5-.9l2.1.5 2.3-3.9-1.5-1.5a9 9 0 0 0 0-2.2l1.5-1.5L18 5.5l-2.1.5a8 8 0 0 0-1.5-.9L13.8 3Z"/><circle cx="11.5" cy="12" r="3"/></svg>
-      </button>
+      <div class="scene-shortcuts" role="group" aria-label="Atajos de la escena">
+        <button type="button" class="episode-settings-button" id="episode-settings-button" aria-label="Opciones del episodio" title="Opciones del episodio" aria-haspopup="dialog" aria-controls="episode-options-dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.2 3-.6 2.1a8 8 0 0 0-1.5.9L5 5.5 2.7 9.4l1.5 1.5a9 9 0 0 0 0 2.2l-1.5 1.5L5 18.5l2.1-.5a8 8 0 0 0 1.5.9l.6 2.1h4.6l.6-2.1a8 8 0 0 0 1.5-.9l2.1.5 2.3-3.9-1.5-1.5a9 9 0 0 0 0-2.2l1.5-1.5L18 5.5l-2.1.5a8 8 0 0 0-1.5-.9L13.8 3Z"/><circle cx="11.5" cy="12" r="3"/></svg>
+        </button>
+      </div>
       <dialog class="episode-dialog" id="episode-options-dialog" aria-labelledby="episode-options-title" aria-describedby="episode-options-description">
         <div class="episode-dialog-heading">
           <div><p class="episode-eyebrow">TOP 10 · CONFIGURACIÓN</p><h1 id="episode-options-title">Opciones</h1></div>

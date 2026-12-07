@@ -31,6 +31,12 @@ window.RemoteTabs = (() => {
     });
     select(enabled()[0]);
     return {
+      selectById(id) {
+        const tab = enabled().find(button => button.id === id);
+        if (!tab) return false;
+        select(tab, true);
+        return true;
+      },
       setEnabled(tab, value) {
         if (tab.disabled === !value) return;
         const focus = document.activeElement === tab || panel(tab).contains(document.activeElement);

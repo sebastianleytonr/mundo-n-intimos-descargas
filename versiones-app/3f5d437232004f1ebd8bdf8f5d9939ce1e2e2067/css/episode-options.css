@@ -1,22 +1,38 @@
-.episode-settings-button {
+.scene-shortcuts {
   position: fixed;
-  top: 0;
   right: 0;
-  z-index: 20;
+  bottom: 0;
+  z-index: 111;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(3px, .7dvh, 6px);
+  width: var(--shortcut-rail);
+  max-height: 100dvh;
+  padding: var(--shortcut-inset);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.episode-settings-button {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 5px;
-  border: 1px solid #ffffff42;
-  border-radius: 0 0 0 6px;
-  background: #171923de;
-  box-shadow: none;
+  flex: none;
+  width: var(--shortcut-size);
+  max-width: 100%;
+  height: var(--shortcut-size);
+  padding: 0;
+  border: 1px solid #454854;
+  border-radius: 10px;
+  background: #22242c;
   color: #eeeef3;
   cursor: pointer;
 }
-.episode-settings-button svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.episode-settings-button[hidden] { display: none; }
+.episode-settings-button svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .episode-settings-button:hover { background: #343746; border-color: #fff9; }
+.episode-settings-button:active { background: #404350; }
 .episode-options button:focus-visible, .episode-options input:focus-visible, .episode-options select:focus-visible { outline: 2px solid #ffdb78; outline-offset: 3px; }
 .episode-dialog {
   width: min(580px, calc(100vw - 28px));
@@ -172,7 +188,7 @@
 .episode-save-info [data-state="saving"], .episode-save-info [data-state="idle"] { color: #b9bbcc; }
 .episode-save-info button[hidden] { display: none; }
 .episode-settings-button[data-save-state="error"]::after,
-.episode-settings-button[data-save-state="conflict"]::after { content: "!"; position: absolute; top: 23px; right: 2px; border-radius: 50%; width: 17px; height: 17px; background: #ffaaa2; color: #241416; font: bold 12px/17px Arial, sans-serif; text-align: center; }
+.episode-settings-button[data-save-state="conflict"]::after { content: "!"; position: absolute; bottom: 1px; right: 1px; border-radius: 50%; width: 17px; height: 17px; background: #ffaaa2; color: #241416; font: bold 12px/17px Arial, sans-serif; text-align: center; }
 .episode-layout-field { margin-bottom: 15px; }
 .episode-streamers { display: grid; gap: 10px; }
 .episode-streamer { --streamer-accent: var(--coral, #ff7d70); padding: 13px 14px; border: 1px solid #ffffff14; border-left: 3px solid var(--streamer-accent); border-radius: 9px; background: #ffffff04; }

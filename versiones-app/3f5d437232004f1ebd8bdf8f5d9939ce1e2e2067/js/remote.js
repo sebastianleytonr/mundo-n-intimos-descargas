@@ -196,6 +196,9 @@
       setConnected(true);
       if (data.type === "ping") send("hello");
     } else if (data.type === "cameras") updateCameras(data.state);
+    else if (data.type === "select-tab") {
+      if (navigation.selectById(`remote-tab-${data.tab}`)) send("tab-selected", { tab: data.tab });
+    }
     else if (data.type === "instant-image") instantImage.update(data.state);
     else if (data.type === "scene-media") sceneMedia?.update(data.state);
     else if (data.type === "sounds") updateSounds(data.state);

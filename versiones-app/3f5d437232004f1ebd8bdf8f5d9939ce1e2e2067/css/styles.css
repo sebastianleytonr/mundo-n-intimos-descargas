@@ -21,13 +21,18 @@
   --host-gold: #ffe29c;
   --background-tile-size: 1024px;
   --background-cycle: 120s;
+  --shortcut-size: clamp(40px, 7dvh, 50px);
+  --shortcut-inset: 8px;
+  --shortcut-rail: calc(var(--shortcut-size) + 2 * var(--shortcut-inset));
+  --scene-width: min(calc(100vw - var(--shortcut-rail)), calc(100dvh * 16 / 9));
+  --scene-right: max(var(--shortcut-rail), calc((100vw - var(--scene-width)) / 2));
 }
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 0; }
-/* Lienzo 16:9 completo, centrado incluso al descontar las barras del navegador. */
-.workspace { display: grid; place-items: center; width: 100%; height: 100dvh; margin: 0; }
-.preview-surface { position: relative; isolation: isolate; container-type: inline-size; width: min(100%, calc(100dvh * 16 / 9)); height: auto; aspect-ratio: 16 / 9; background: #b41229; overflow: hidden; }
+/* El lienzo conserva su centro mientras el margen natural alcanza para los atajos. */
+.workspace { display: grid; place-items: center end; width: 100%; height: 100dvh; margin: 0; padding-right: var(--scene-right); }
+.preview-surface { position: relative; isolation: isolate; container-type: inline-size; width: var(--scene-width); height: auto; aspect-ratio: 16 / 9; background: #b41229; overflow: hidden; }
 .pelado-message {
   position: absolute;
   inset: 0;
@@ -68,15 +73,15 @@ body { margin: 0; min-width: 0; }
 }
 .pelado-scene-preview {
   position: fixed;
-  inset: 50% auto auto 50%;
-  width: min(100vw, calc(100dvh * 16 / 9));
+  inset: 50% var(--scene-right) auto auto;
+  width: var(--scene-width);
   aspect-ratio: 16 / 9;
-  translate: -50% -50%;
+  translate: 0 -50%;
   pointer-events: none;
 }
 .pelado-test-message {
-  --pelado-font-limit: min(27vw, 48dvh);
-  --pelado-ray-thickness: min(1.1vw, calc(1.1dvh * 16 / 9));
+  --pelado-font-limit: calc(var(--scene-width) * .27);
+  --pelado-ray-thickness: calc(var(--scene-width) * .011);
 }
 .pelado-badge-preview { z-index: 102; container-type: inline-size; }
 .pelado-badge {

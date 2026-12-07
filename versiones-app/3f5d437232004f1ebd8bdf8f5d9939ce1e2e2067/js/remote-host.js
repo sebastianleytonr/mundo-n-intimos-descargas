@@ -4,7 +4,19 @@
 // auxiliar recibe datos y envía acciones acotadas; nunca abre otro guardado.
 window.RemoteControl = (() => {
   const protocol = "mundo-n-remote-v1";
+  const shortcuts = [
+    ["sounds", "Sonidos", '<path d="M9 18V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>'],
+    ["cameras", "Cámaras", '<rect x="2.5" y="5.5" width="13" height="13" rx="2.5"/><path d="m15.5 10 6-3.5v11L15.5 14Z"/>'],
+    ["powerful", "Efectos potentes", '<path d="M14.5 2 4 14h7l-1.5 8L21 9h-8Z"/>'],
+    ["animations", "Animaciones", '<path d="m3 7 16.5-4 1 4L4 11ZM7 6l3 3m4-5 3 3M4 11h16v9H4Z"/><path d="m10.5 13.5 4 2-4 2Z"/>'],
+    ["certificates", "Certificados", '<path d="M11 19H3V4h18v6M7 8h10M7 12h4"/><circle cx="17" cy="14" r="3.5"/><path d="m14.5 16.6-.5 5 3-1.6 3 1.6-.5-5"/>'],
+    ["images", "Imágenes", '<rect x="6" y="3" width="15" height="15" rx="2"/><path d="M3 7v12a2 2 0 0 0 2 2h12M6 15l4-4 3 3 3-4 5 5"/><circle cx="16.5" cy="7.5" r="1.25"/>'],
+    ["instant", "Imagen instantánea", '<path d="M8 6l1.5-3h5L16 6h4a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 17h-2M6 17H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 6Z"/><circle cx="12" cy="10.5" r="2.5"/><path d="M7.5 15h9v6h-9Z"/>'],
+    ["scene-media", "Multimedia", '<rect x="2" y="3.5" width="20" height="14" rx="2"/><path d="m10 7 5.5 3.5L10 14ZM12 17.5v3M8 21h8"/>'],
+  ];
   let started = false, remote = null, button = null, connected = false;
+  // La ventana puede seguir cargando. Su saludo reenvía el último atajo hasta que lo confirma.
+  let requestedTab = null, mediaShortcut = null;
   let token = "", soundGeneration = 0, cameraTimer = null;
   let lastSeen = 0;
   let lastSoundKey = "";
@@ -35,6 +47,8 @@ window.RemoteControl = (() => {
   }
 
   function sendSceneMedia(state = SceneMedia.getRemoteState()) {
+    mediaShortcut.hidden = !state.enabled;
+    if (!state.enabled && requestedTab === "scene-media") requestedTab = null;
     if (connected) send("scene-media", { state });
   }
 
@@ -59,17 +73,21 @@ window.RemoteControl = (() => {
     }
   }
 
-  function open() {
+  function open(tab = null) {
     if (remote && !remote.closed) {
+      if (tab) requestedTab = tab;
       remote.focus();
-      send("ping");
+      if (tab && connected) send("select-tab", { tab });
+      else send("ping");
       return remote;
     }
+    requestedTab = tab;
     const url = new URL("remote.html", document.baseURI);
     url.hash = token;
     try {
       remote = window.open(url.href, `${window.name}-control`, "popup,width=460,height=740,resizable=yes,scrollbars=yes");
     } catch { remote = null; }
+    if (!remote) requestedTab = null;
     mark(remote ? "opening" : "blocked");
     if (remote) remote.focus();
     return remote;
@@ -90,7 +108,10 @@ window.RemoteControl = (() => {
       sendCameras();
       sendInstantImage();
       sendSceneMedia();
+      if (requestedTab) send("select-tab", { tab: requestedTab });
       void sendSounds(true);
+    } else if (data.type === "tab-selected") {
+      if (data.tab === requestedTab) requestedTab = null;
     } else if (data.type === "heartbeat") {
       if (!connected) { mark("connected"); sendCameras(); sendInstantImage(); sendSceneMedia(); void sendSounds(true); }
       send("pong");
@@ -128,9 +149,23 @@ window.RemoteControl = (() => {
     button.id = "remote-open-button";
     button.className = "episode-settings-button remote-open-button";
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.5"/><path d="M10 12h4M10 16h.01M14 16h.01M10 19h.01M14 19h.01"/></svg>';
-    document.querySelector("#episode-settings-button").before(button);
+    const toolbar = document.querySelector(".scene-shortcuts");
+    toolbar.prepend(button);
     button.addEventListener("click", () => open());
     mark("closed");
+    for (const [tab, label, drawing] of shortcuts) {
+      const shortcut = document.createElement("button");
+      shortcut.type = "button";
+      shortcut.className = "episode-settings-button remote-tab-shortcut";
+      shortcut.dataset.remoteTab = tab;
+      shortcut.title = label;
+      shortcut.setAttribute("aria-label", label);
+      shortcut.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round">${drawing}</svg>`;
+      shortcut.addEventListener("click", () => open(tab));
+      toolbar.append(shortcut);
+      if (tab === "scene-media") mediaShortcut = shortcut;
+    }
+    sendSceneMedia();
     window.addEventListener("message", receive);
     Soundboard.subscribe(() => { void sendSounds(); });
     GlobalSave.subscribe(() => { setTimeout(() => { void sendSounds(); }, 0); });
@@ -145,7 +180,6 @@ window.RemoteControl = (() => {
         window.ScreenAnimations?.cancel();
       }
     }, 2500);
-    // El control se abre únicamente desde su botón; iniciar la escena no abre ventanas.
   }
   return Object.freeze({ start, open });
 })();
