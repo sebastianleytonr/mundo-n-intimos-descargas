@@ -99,11 +99,12 @@ window.RemoteImagePanel = (() => {
         : (index + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
       buttons[next]?.focus();
     });
-    document.addEventListener?.("pointerdown", event => {
+    function closeOutside(event) {
       if (choosing && !cameraMenu.contains(event.target) && !choosing.button.contains(event.target)) closeMenu();
-    });
+    }
+    document.addEventListener?.("click", closeOutside);
     document.addEventListener?.("focusin", event => {
-      if (choosing && !cameraMenu.contains(event.target) && !choosing.button.contains(event.target)) closeMenu();
+      if (event.target.matches(":focus-visible")) closeOutside(event);
     });
 
     function choice(label, type, value) {
@@ -141,9 +142,16 @@ window.RemoteImagePanel = (() => {
     }
 
     function catalogEntry(item) {
+      const row = element("div", "remote-image-entry");
       const show = choice(item.name, "image", item.id);
-      if (!certificates) return show;
-      const row = element("div", "remote-certificate-entry");
+      show.classList.add("remote-image-choice");
+      const image = element("img", "remote-image-thumbnail");
+      image.alt = "";
+      image.decoding = "async";
+      image.loading = "lazy";
+      row.append(image, show);
+      if (!certificates) return row;
+      row.classList.add("remote-certificate-entry");
       const remove = element("button", "remote-camera-choice remote-certificate-delete", "Eliminar");
       remove.type = "button";
       remove.setAttribute("aria-label", `Eliminar certificado: ${item.name}`);
@@ -152,7 +160,7 @@ window.RemoteImagePanel = (() => {
         closeMenu();
         dispatch({ type: "certificate-delete", value: item.id }, `“${item.name}” eliminado de la biblioteca y de la escena.`);
       });
-      row.append(show, remove);
+      row.append(remove);
       return row;
     }
 
@@ -173,16 +181,28 @@ window.RemoteImagePanel = (() => {
     function update(value) {
       snapshot = value;
       const items = (snapshot?.images || []).filter(item => item.category === category);
-      const key = JSON.stringify(items);
+      const key = JSON.stringify(items.map(item => [item.id, item.name]));
       if (key !== catalogKey) {
         closeMenu();
         catalogKey = key;
         replace(catalog, items.length ? items.map(catalogEntry) : [element("p", "remote-camera-empty",
           certificates ? "Agregá certificados desde Opciones → Certificados." : "Agregá imágenes desde Opciones → Mis Imágenes.")]);
       }
+      const previews = new Map(items.map(item => [item.id, item.thumbnail]));
+      for (const row of catalog.querySelectorAll(".remote-image-entry")) {
+        const image = row.querySelector("img");
+        const preview = previews.get(row.querySelector("button").dataset.choiceValue) || "";
+        if ((image.getAttribute("src") || "") === preview) continue;
+        if (preview) image.setAttribute("src", preview);
+        else image.removeAttribute("src");
+      }
       renderMenu();
+      const names = new Map(items.map(item => [item.id, item.name]));
+      for (const item of items) {
+        if (item.duplicateId && !names.has(item.duplicateId)) names.set(item.duplicateId, item.name);
+      }
       const entries = (snapshot?.screenImages?.items || []).filter(item => item.category === category)
-        .map(item => ({ ...item, name: items.find(asset => asset.id === item.id)?.name || "Imagen no disponible" }));
+        .map(item => ({ ...item, name: names.get(item.id) || "Imagen no disponible" }));
       title.textContent = `En pantalla (${entries.length})`;
       const nextCopiesKey = JSON.stringify(entries.map(item => [item.instanceId, item.name]));
       if (nextCopiesKey !== copiesKey) {

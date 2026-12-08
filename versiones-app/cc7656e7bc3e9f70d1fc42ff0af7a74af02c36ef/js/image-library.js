@@ -6,6 +6,8 @@ window.ImageLibrary = (() => {
   const MAX_BYTES = 32 * 1024 * 1024;
   const listeners = new Set();
   const panels = new Set();
+  const thumbnails = new Map();
+  let thumbnailQueue = Promise.resolve();
   let items = [];
   let revision = 0;
   let scope = null;
@@ -30,6 +32,50 @@ window.ImageLibrary = (() => {
 
   function list(category) {
     return items.filter(item => !category || item.category === category).map(item => ({ ...item }));
+  }
+
+  async function makeThumbnail(url) {
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const scale = Math.min(1, 88 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      context.imageSmoothingQuality = "high";
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      // La ventana file:// del control no puede abrir los Blob de la escena.
+      return canvas.toDataURL("image/webp", 0.85);
+    } catch { return ""; }
+  }
+
+  function thumbnail(url) {
+    if (thumbnails.has(url)) return thumbnails.get(url).src;
+    const entry = { src: "" };
+    thumbnails.set(url, entry);
+    thumbnailQueue = thumbnailQueue.then(async () => {
+      if (thumbnails.get(url) !== entry) return;
+      entry.src = await makeThumbnail(url);
+      if (entry.src && thumbnails.get(url) === entry) listeners.forEach(listener => listener(getStatus()));
+    });
+    return entry.src;
+  }
+
+  function listForRemote() {
+    const ready = getStatus().ready;
+    const urls = new Set(ready ? items.map(item => item.url) : []);
+    for (const url of thumbnails.keys()) if (!urls.has(url)) thumbnails.delete(url);
+    return items.map(item => {
+      const bundledUrl = BundledLibrary.get(item.id)?.url;
+      const duplicateId = BundledLibrary.duplicateId(item);
+      return {
+        id: item.id, name: item.name, category: item.category,
+        ...(duplicateId ? { duplicateId } : {}),
+        thumbnail: !ready ? "" : bundledUrl === item.url ? bundledUrl : thumbnail(item.url),
+      };
+    });
   }
 
   async function get(id) {
@@ -121,6 +167,8 @@ window.ImageLibrary = (() => {
       try {
         // El guardado central registra la retirada antes de esperar su escritura.
         CameraImages.removeAsset(id);
+        const duplicateId = BundledLibrary.duplicateId(item);
+        if (duplicateId) CameraImages.removeAsset(duplicateId);
         emit();
         await GlobalSave.flush();
       } catch (error) {
@@ -376,7 +424,7 @@ window.ImageLibrary = (() => {
     return Object.freeze(controller);
   }
 
-  return Object.freeze({ startPanel, refresh, list, get, getStatus, createCertificate, deleteCertificate,
+  return Object.freeze({ startPanel, refresh, list, listForRemote, get, getStatus, createCertificate, deleteCertificate,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
   });
 })();

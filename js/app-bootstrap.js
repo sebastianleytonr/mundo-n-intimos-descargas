@@ -95,7 +95,7 @@
       console.error("No se pudo abrir Mundo N Íntimos.", error);
       const feedback = document.createElement("p");
       feedback.setAttribute("role", "alert");
-      feedback.textContent = "No se pudo abrir la escena. Extraé el ZIP completo de Mundo N Íntimos en una carpeta corta y volvé a abrir index.html.";
+      feedback.textContent = "No se pudo abrir la escena. Extraé el ZIP completo de Mundo N Íntimos en una carpeta corta. Para volver a la escena con OBS en Windows, hacé doble clic en «Abrir para OBS.vbs» de esa carpeta.";
       if (status?.isConnected) status.replaceWith(feedback);
       else document.body.prepend(feedback);
     }

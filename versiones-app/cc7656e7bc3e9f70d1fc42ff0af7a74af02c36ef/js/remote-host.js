@@ -150,9 +150,12 @@ window.RemoteControl = (() => {
     button.className = "episode-settings-button remote-open-button";
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.5"/><path d="M10 12h4M10 16h.01M14 16h.01M10 19h.01M14 19h.01"/></svg>';
     const toolbar = document.querySelector(".scene-shortcuts");
-    toolbar.prepend(button);
+    toolbar.append(button);
     button.addEventListener("click", () => open());
     mark("closed");
+    const tabShortcuts = document.createElement("div");
+    tabShortcuts.className = "remote-tab-shortcuts";
+    toolbar.append(tabShortcuts);
     for (const [tab, label, drawing] of shortcuts) {
       const shortcut = document.createElement("button");
       shortcut.type = "button";
@@ -162,7 +165,7 @@ window.RemoteControl = (() => {
       shortcut.setAttribute("aria-label", label);
       shortcut.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linecap="round">${drawing}</svg>`;
       shortcut.addEventListener("click", () => open(tab));
-      toolbar.append(shortcut);
+      tabShortcuts.append(shortcut);
       if (tab === "scene-media") mediaShortcut = shortcut;
     }
     sendSceneMedia();

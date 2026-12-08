@@ -986,7 +986,7 @@ window.EpisodeFiles = (() => {
       const folder = await directory(await requireRoot(), "biblioteca-global");
       const catalog = await readLibrary(folder);
       const uploaded = await Promise.all(catalog.items.map(item => libraryInfo(folder, item)));
-      return { revision: catalog.revision, items: [...BundledLibrary.list(catalog), ...uploaded] };
+      return { revision: catalog.revision, items: BundledLibrary.combine(catalog, uploaded) };
     });
   }
 

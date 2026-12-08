@@ -41,7 +41,7 @@ window.RemoteCameras = (() => {
       animations: window.CameraAnimations?.list() || [],
       screenAnimations: window.ScreenAnimations?.list() || [],
       screenAnimation: window.ScreenAnimations?.get() || { selected: null, status: "idle", instanceId: null },
-      images: ImageLibrary.list().map(item => ({ id: item.id, name: item.name, category: item.category })),
+      images: ImageLibrary.listForRemote(),
       screenImages: CameraImages.get(),
       library: ImageLibrary.getStatus(),
     };

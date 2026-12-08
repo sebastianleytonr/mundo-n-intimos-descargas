@@ -2,4 +2,3 @@
 .remote-open-button[data-state="connected"] { color: #c8e887; }
 
 .remote-tab-shortcut { background: #191b21; border-color: #363940; }
-#episode-settings-button + .remote-tab-shortcut { margin-top: 6px; }

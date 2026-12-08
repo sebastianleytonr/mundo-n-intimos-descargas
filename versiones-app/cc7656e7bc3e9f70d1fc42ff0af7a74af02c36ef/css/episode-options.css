@@ -1,15 +1,23 @@
 .scene-shortcuts {
   position: fixed;
-  right: 0;
-  bottom: 0;
+  inset: 0 0 0 auto;
   z-index: 111;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: clamp(3px, .7dvh, 6px);
   width: var(--shortcut-rail);
-  max-height: 100dvh;
-  padding: var(--shortcut-inset);
+  padding-top: var(--shortcut-inset);
+}
+.remote-tab-shortcuts {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: inherit;
+  width: 100%;
+  min-height: 0;
+  margin-top: auto;
+  padding: 5px var(--shortcut-inset) var(--shortcut-inset);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;

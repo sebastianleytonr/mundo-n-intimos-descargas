@@ -230,10 +230,12 @@ window.AppUpdate = (() => {
     versions.textContent = `Está disponible la versión ${available.sequence}. Estás usando la versión ${current.sequence}.`;
     const instructions = document.createElement("p");
     instructions.id = "app-update-instructions";
+    const updater = document.createElement("strong");
+    updater.textContent = "actualizar.bat";
     const launcher = document.createElement("strong");
-    launcher.textContent = "actualizar.bat";
-    instructions.append("Para instalarla, cerrá la escena y el control remoto. Después, hacé doble clic en ", launcher,
-      " en la misma carpeta que index.html. Cuando termine, volvé a abrir index.html.");
+    launcher.textContent = "Abrir para OBS.vbs";
+    instructions.append("Para instalarla, cerrá la escena y el control remoto. En la carpeta de la escena, hacé doble clic en ", updater,
+      ". Cuando termine la actualización, hacé doble clic en ", launcher, " para volver a la escena.");
 
     const continueButton = document.createElement("button");
     continueButton.id = "app-update-continue";

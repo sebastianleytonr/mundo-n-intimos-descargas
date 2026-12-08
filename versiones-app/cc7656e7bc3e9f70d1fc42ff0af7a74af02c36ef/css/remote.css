@@ -18,6 +18,11 @@ h1 { margin: 0; font-size: 23px; letter-spacing: -.03em; }
 .remote-tabs button[aria-selected="true"] { border-color: #ffdb78; background: #ffdb781a; color: #ffdb78; }
 .remote-image-catalog, .remote-image-instances { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
 .remote-image-catalog .remote-camera-choice { padding: 13px; min-height: 54px; text-align: left; }
+.remote-image-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 5px; }
+.remote-certificate-entry { grid-template-columns: auto minmax(0, 1fr) auto; }
+.remote-image-entry > button { align-self: stretch; }
+.remote-image-thumbnail { width: 42px; height: 34px; border: 1px solid #ffffff20; border-radius: 4px; background: #292b35; object-fit: contain; }
+.remote-image-thumbnail:not([src]) { visibility: hidden; }
 .remote-image-catalog .remote-camera-choice[aria-expanded="true"] { border-color: #ffdb78; color: #ffdb78; }
 .remote-image-instances { margin-top: 10px; }
 .remote-image-clear { margin-top: 12px; }

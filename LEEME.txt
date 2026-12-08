@@ -1,27 +1,27 @@
 MUNDO N ÍNTIMOS — TOP 10
 
 1. Extraé todo el ZIP en una carpeta corta, por ejemplo Descargas/Mundo.
-   Abrí index.html con Google Chrome o Microsoft Edge. Si se abre otro
-   programa, hacé clic derecho en index.html y elegí «Abrir con» →
-   Chrome o Edge.
+   Para usar la escena con OBS en Windows, hacé doble clic en «Abrir para OBS.vbs».
+   También podés abrir index.html directamente con Google Chrome o Microsoft Edge.
 
 2. En «Permisos Requeridos», pulsá «Autorizar acceso» y seleccioná la carpeta
    que contiene index.html. En «Episodio», escribí o elegí el nombre y confirmalo
-   con OK o Enter. Para continuar otro día, abrí el mismo index.html.
+   con OK o Enter. Para continuar otro día, usá el mismo archivo de apertura.
 
 3. Elegí el ZIP o RAR de cada streamer y esperá la confirmación de carga.
    Cada archivo debe contener las imágenes 1 a 10. Revelá los puestos del 10 al 1.
    El progreso se guarda automáticamente; la tuerca indica si falta guardarlo.
 
 CONSERVÁ LA CARPETA COMPLETA
-Conservá todas las carpetas y extraé el ZIP completo antes de abrir index.html.
+Conservá todas las carpetas y extraé el ZIP completo antes de abrir la escena.
 
 ACTUALIZACIONES
 Con Internet, la escena te avisa si hay una nueva versión firmada. Podés cerrar
 el aviso y seguir usando tu versión. Cuando quieras actualizar en Windows,
 cerrá la escena y el control remoto después de guardar. Hacé doble clic en
-actualizar.bat, junto a index.html. Esperá el resultado y volvé a abrir el mismo
-index.html. Abrirá la versión nueva aunque el navegador muestre «Permiso
+actualizar.bat en la carpeta de la escena. Cuando termine la actualización,
+hacé doble clic en «Abrir para OBS.vbs» en esa misma carpeta.
+La escena abrirá la versión nueva aunque el navegador muestre «Permiso
 pendiente». Autorizá la carpeta para recuperar y guardar tus episodios.
 También podés usar actualizar.bat para restaurar archivos de la versión
 instalada que estén faltantes o dañados.
@@ -29,7 +29,8 @@ instalada que estén faltantes o dañados.
 Para instalar el nuevo actualizador, extraé este ZIP completo en una carpeta
 nueva. Si venís de otra instalación, cerrá antes la escena y el control remoto.
 Copiá episodios, biblioteca-global y sonidos desde tu carpeta anterior junto
-al nuevo index.html. Abrilo, autorizá su carpeta y confirmá el episodio con
+al nuevo index.html. Hacé doble clic en «Abrir para OBS.vbs» de la carpeta
+nueva, elegí el index.html de esa copia, autorizá la carpeta y confirmá el episodio con
 OK o Enter. A partir de este ZIP, usá actualizar.bat para las próximas versiones.
 
 
