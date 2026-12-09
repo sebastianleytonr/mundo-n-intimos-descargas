@@ -241,10 +241,11 @@ window.RemoteScreenAnimations = (() => {
 
     function silence() {
       if (!current) return;
-      const { audio, timer } = current;
+      const { audio, danceAudio, timer } = current;
       current = null;
       clearTimeout(timer);
       if (audio) releaseAudio(audio);
+      if (danceAudio) releaseAudio(danceAudio);
     }
 
     function status() {
@@ -299,6 +300,7 @@ window.RemoteScreenAnimations = (() => {
 
     function reconcile() {
       if (current && (!connected || !snapshot?.ready || (!current.pending && snapshot?.screenAnimation?.instanceId !== current.instanceId))) silence();
+      if (current && !current.pending) current.syncSceneSound?.(snapshot.screenAnimation);
       cameraSounds.forEach((sound, id) => {
         const camera = snapshot?.cameras?.find(camera => camera.id === id);
         if (!connected || !snapshot?.ready || !camera || (!sound.pending && camera.animation?.instanceId !== sound.instanceId)) silenceCamera(id);
@@ -310,25 +312,31 @@ window.RemoteScreenAnimations = (() => {
       if (!connected || !snapshot?.ready) return;
       closePicker();
       const { card } = row;
-      const unavailable = pathNotice(card.video, card.image, card.background, ...Object.values(card.images || {}),
+      const unavailable = pathNotice(card.video, card.image, card.background, card.danceSound, ...Object.values(card.images || {}),
         card.optionalSoundLabel ? null : card.sound);
       if (unavailable) { row.error = unavailable; status(); return; }
       silence(); row.error = "";
       const adjustAudioClock = card.video || card.syncSound;
       const audio = new Audio(card.sound);
-      audio.preload = "auto"; audio.volume = 0; audio.loop = true;
-      const entry = { id: card.id, audio, pending: true, instanceId: null, timer: null };
+      const danceAudio = card.danceSound ? new Audio(card.danceSound) : null;
+      const tracks = [{ media: audio, clock: card.soundFromVideo ? "videoStartedAt" : "startedAt" }];
+      if (danceAudio) tracks.push({ media: danceAudio, clock: "danceStartedAt" });
+      const entry = { id: card.id, audio, danceAudio, pending: true, instanceId: null, timer: null };
       current = entry; status();
-      if (adjustAudioClock) {
+      for (const { media, clock } of tracks) {
+        media.preload = "auto"; media.volume = 0; media.loop = true;
+        if (!adjustAudioClock) continue;
         // El dispositivo de audio puede tardar en arrancar. Alinear suavemente
         // los dos relojes durante la música evita saltos y conserva su tono.
-        audio.preservesPitch = true;
-        audio.addEventListener("timeupdate", () => {
+        media.preservesPitch = true;
+        media.addEventListener("timeupdate", () => {
           const scene = snapshot?.screenAnimation;
-          if (current !== entry || entry.pending || scene?.instanceId !== entry.instanceId || audio.paused || audio.seeking) return;
-          const drift = (Date.now() - scene.startedAt) / 1000 - audio.currentTime;
+          if (current !== entry || entry.pending || scene?.instanceId !== entry.instanceId || media.paused || media.seeking) return;
+          const startedAt = scene[clock];
+          if (!Number.isFinite(startedAt)) return;
+          const drift = (Date.now() - startedAt) / 1000 - media.currentTime;
           const rate = Math.abs(drift) < .025 ? 1 : 1 + Math.max(-.07, Math.min(.07, drift));
-          if (Math.abs(rate - audio.playbackRate) > .005) audio.playbackRate = rate;
+          if (Math.abs(rate - media.playbackRate) > .005) media.playbackRate = rate;
         });
       }
       const fail = reason => {
@@ -350,11 +358,33 @@ window.RemoteScreenAnimations = (() => {
         if (!entry.pending) silence();
         status();
       };
-      audio.addEventListener("error", () => audioFailure(new Error("No se pudo abrir el audio de la animación. Conservá la carpeta assets junto a index.html y volvé a intentarlo.")));
+      if (card.soundFromVideo) {
+        entry.syncSceneSound = state => {
+          for (const track of tracks) {
+            const startedAt = state[track.clock] ?? null;
+            if (startedAt === track.lastStart) continue;
+            track.lastStart = startedAt;
+            const { media } = track;
+            media.volume = 0;
+            media.loop = false;
+            if (!Number.isFinite(startedAt)) { media.pause(); continue; }
+            const offset = Math.max(0, Date.now() - startedAt) / 1000;
+            if (Number.isFinite(media.duration) && offset >= media.duration) { media.pause(); continue; }
+            try {
+              media.currentTime = offset;
+              media.playbackRate = 1;
+              media.volume = card.volume ?? .72;
+              Promise.resolve(media.play()).catch(reason => { if (track.lastStart === startedAt) audioFailure(reason); });
+            } catch (reason) { audioFailure(reason); return; }
+          }
+        };
+      }
       entry.timer = setTimeout(() => fail(new Error("La escena tardó en responder. Volvé a intentarlo.")), 15000);
-      // Primera llamada dentro del gesto del usuario: también funciona en file://.
-      let soundReady;
-      try { soundReady = Promise.resolve(audio.play()).catch(audioFailure); } catch (reason) { audioFailure(reason); }
+      // Desbloquear cada pista en el mismo clic. El reloj de la escena indica cuándo se escucha.
+      const soundReady = Promise.all(tracks.map(({ media }) => {
+        media.addEventListener("error", () => audioFailure(new Error("No se pudo abrir el audio de la animación. Conservá la carpeta assets junto a index.html y volvé a intentarlo.")));
+        try { return Promise.resolve(media.play()).catch(audioFailure); } catch (reason) { audioFailure(reason); }
+      }));
       // Los besitos son opcionales. La escena puede empezar mientras se abre el WAV.
       Promise.resolve(card.optionalSoundLabel ? undefined : soundReady).then(async () => {
         if (current !== entry) return;
@@ -364,9 +394,14 @@ window.RemoteScreenAnimations = (() => {
         const state = value.screenAnimation;
         if (!value.ready || state?.status !== "playing" || state.selected !== card.id) { silence(); status(); return; }
         entry.instanceId = state.instanceId; entry.pending = false;
+        clearTimeout(entry.timer);
+        if (entry.syncSceneSound) {
+          entry.syncSceneSound(state);
+          status();
+          return;
+        }
         const elapsed = Math.max(0, Date.now() - state.startedAt);
         if (!entry.audio || elapsed >= card.duration) { silence(); status(); return; }
-        clearTimeout(entry.timer);
         entry.timer = setTimeout(() => { if (current === entry) { silence(); status(); } }, card.duration - elapsed);
         status();
         await soundReady;

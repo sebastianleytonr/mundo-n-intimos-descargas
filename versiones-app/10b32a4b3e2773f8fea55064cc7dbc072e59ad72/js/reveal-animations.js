@@ -39,7 +39,35 @@ window.RevealAnimations = (() => {
     });
   }
 
-  async function checkArtwork(paths) {
+  async function checkMedia(url) {
+    if (!url.pathname.endsWith(".mp4")) {
+      const image = new Image();
+      image.src = url.href;
+      await image.decode();
+      return;
+    }
+    const video = document.createElement("video");
+    let timeout;
+    try {
+      await new Promise((resolve, reject) => {
+        timeout = setTimeout(() => reject(new Error("Se agotó la espera del video.")), 20000);
+        video.onloadedmetadata = resolve;
+        video.onerror = () => reject(new Error("No se pudo leer el video."));
+        video.preload = "metadata";
+        video.src = url.href;
+      });
+      if (!video.videoWidth || !video.videoHeight || !Number.isFinite(video.duration) || video.duration <= 0) {
+        throw new Error("Falta una pista de video reproducible.");
+      }
+    } finally {
+      clearTimeout(timeout);
+      video.onloadedmetadata = video.onerror = null;
+      video.removeAttribute("src");
+      video.load();
+    }
+  }
+
+  async function checkMediaFiles(paths) {
     const missing = new Set();
     const remaining = paths.values();
     const pass = String(Date.now());
@@ -48,9 +76,7 @@ window.RevealAnimations = (() => {
         // Una URL nueva permite detectar un archivo repuesto o quitado en esta misma sesión.
         const url = new URL(path, document.baseURI);
         url.searchParams.set("comprobar", pass);
-        const image = new Image();
-        image.src = url.href;
-        try { await image.decode(); }
+        try { await checkMedia(url); }
         catch { missing.add(path); }
       }
     }
@@ -81,17 +107,22 @@ window.RevealAnimations = (() => {
           return;
         }
         const paths = new Set(catalog.flatMap(entry => entry.resources));
-        const missing = await checkArtwork(paths);
+        const missing = await checkMediaFiles(paths);
         const stylesheet = document.querySelector('link[href="css/smash-reveals.css"]');
+        const videoStyles = document.querySelector('link[href="css/reveal-animations.css"]');
         const common = [];
         if (!stylesheet?.sheet || stylesheet.dataset.loadError) common.push("css/smash-reveals.css");
         if (!window.SmashRevealStage?.play) common.push("js/smash-reveal-stage.js");
         const affected = new Map();
         let found = 0;
         for (const entry of catalog) {
-          const problems = [...common, ...entry.resources.filter(path => missing.has(path))];
+          const problems = entry.resources.filter(path => missing.has(path));
+          if (entry.id !== "confesion-poe") problems.push(...common);
           if (entry.fighter && !window.SmashRevealArt?.sprite) problems.push("js/smash-reveal-art.js");
-          if (entry.id === "dino-chan") {
+          if (entry.id === "confesion-poe") {
+            if (!window.ConfesionPoeReveal?.play) problems.push("js/confesion-poe-reveal.js");
+            if (!videoStyles?.sheet) problems.push("css/reveal-animations.css");
+          } else if (entry.id === "dino-chan") {
             if (!window.DinoChanReveal?.play) problems.push("js/dino-chan-reveal.js");
           } else if (entry.fighter === "kirby") {
             if (!window.KirbyReveal?.play) problems.push("js/kirby-reveal.js");
@@ -107,7 +138,7 @@ window.RevealAnimations = (() => {
           const item = document.createElement("li");
           const filename = document.createElement("code");
           filename.textContent = path;
-          item.append(filename, " · ", labels.length === catalog.length ? "Todos los personajes" : labels.join(", "));
+          item.append(filename, " · ", labels.length === catalog.length ? "Todas las animaciones" : labels.join(", "));
           list.append(item);
         }
         window.RevealDiagnostics?.setAssetResult({ total: catalog.length, found, files: [...affected.keys()] });
@@ -186,7 +217,7 @@ window.RevealAnimations = (() => {
     else if (settings.charactersEnabled === false) reason = "personajes desactivados";
     else if (!id) reason = "catálogo vacío";
     window.RevealDiagnostics?.record("Revelado solicitado", { source: "Ranking", rank, id, mode: id ? "personajes" : "simple", reason });
-    return Object.freeze({ id });
+    return Object.freeze({ id, requiresMediaEnd: animations.get(id)?.requiresMediaEnd === true });
   }
   async function playCover(context, prepared) {
     const decision = prepared || prepareCover();

@@ -8,7 +8,9 @@ window.ScreenAnimations = (() => {
   let active = null, started = false;
   const emit = () => listeners.forEach(listener => listener());
   const get = () => ({ selected: active?.id || null, instanceId: active?.instanceId || null,
-    status: active?.status || "idle", startedAt: active?.startedAt || null, duration: active?.duration || 0 });
+    status: active?.status || "idle", startedAt: active?.startedAt || null, duration: active?.duration || 0,
+    ...(active && Object.hasOwn(active, "videoStartedAt") ? { videoStartedAt: active.videoStartedAt } : {}),
+    ...(active && Object.hasOwn(active, "danceStartedAt") ? { danceStartedAt: active.danceStartedAt } : {}) });
 
   function cancel() {
     if (!active) return;
@@ -127,12 +129,12 @@ window.ScreenAnimations = (() => {
     video.playsInline = true;
     video.preload = "auto";
     layer.append(video);
-    await new Promise((resolve, reject) => {
+    const videoReady = new Promise((resolve, reject) => {
       video.onloadeddata = resolve;
       video.onerror = () => reject(video.error);
       entry.cleanup = () => {
         detachSceneEffect?.();
-        video.onloadeddata = video.onplaying = video.onended = video.onerror = null;
+        video.onloadeddata = video.onplaying = video.onwaiting = video.onended = video.onerror = null;
         video.pause();
         video.removeAttribute("src");
         video.load();
@@ -140,6 +142,8 @@ window.ScreenAnimations = (() => {
       };
       video.src = card.video;
     });
+    const stageReady = card.id === "confesion-poe" ? ConfesionPoeStage.build(layer, video, card) : null;
+    await Promise.all([videoReady, stageReady]);
 
     return () => {
       if (card.id === "aii-chan-diabla") buildDiabla(layer, video, card);
@@ -150,21 +154,38 @@ window.ScreenAnimations = (() => {
       video.onerror = stop;
       video.onplaying = () => {
         if (active !== entry) return;
-        entry.startedAt = Date.now() - intro - Math.round(video.currentTime * 1000);
+        const clipStart = Date.now() - Math.round(video.currentTime * 1000);
+        entry.startedAt = clipStart - intro;
+        if (card.soundFromVideo) entry.videoStartedAt = clipStart;
+        emit();
+      };
+      // El control remoto abre el audio del MP4 solo mientras corre el clip.
+      const silenceVideo = () => {
+        if (active !== entry || entry.videoStartedAt == null) return;
+        entry.videoStartedAt = null;
+        emit();
+      };
+      if (card.soundFromVideo) video.onwaiting = silenceVideo;
+      const startDance = () => {
+        if (active !== entry) return;
+        entry.danceStartedAt = Date.now();
+        layer.classList.add("is-dancing");
+        entry.timer = setTimeout(stop, card.danceDuration);
         emit();
       };
       video.onended = () => {
         if (active !== entry) return;
+        silenceVideo();
         if (!card.outro) { cancel(); return; }
         clearTimeout(entry.timer);
         layer.classList.add("is-leaving");
-        entry.timer = setTimeout(stop, card.outro);
+        entry.timer = setTimeout(card.danceDuration ? startDance : stop, card.outro);
       };
       const startPlayback = () => {
         if (active !== entry) return;
         if (intro) layer.classList.add("is-revealed");
         // ended marca el final real. Retirar también la capa si el video se traba.
-        entry.timer = setTimeout(stop, card.duration - intro + 3000);
+        entry.timer = setTimeout(stop, card.duration - intro - (card.danceDuration || 0) + 3000);
         video.play().catch(stop);
       };
       if (intro) entry.timer = setTimeout(startPlayback, intro);
@@ -184,6 +205,8 @@ window.ScreenAnimations = (() => {
     layer.setAttribute("aria-hidden", "true");
     layer.style.setProperty("--screen-duration", `${card.duration}ms`);
     const entry = { id, duration: card.duration, instanceId: crypto.randomUUID(), status: "loading", startedAt: null, layer, timer: null };
+    if (card.soundFromVideo) entry.videoStartedAt = null;
+    if (card.danceDuration) entry.danceStartedAt = null;
     active = entry; emit();
     let startVideo, startEffect;
     try {
@@ -211,7 +234,7 @@ window.ScreenAnimations = (() => {
     } catch (error) {
       if (active !== entry) return get();
       cancel();
-      const resource = card.video ? `el video de ${card.label}`
+      const resource = card.video ? `el video${card.image ? " o el avatar" : ""} de ${card.label}`
         : id === "gracias-jean-carlos" ? "las ilustraciones del duelo"
           : card.images ? `una de las imágenes de ${card.castLabel}` : "el personaje";
       throw new Error(`No se pudo abrir ${resource}. Conservá la carpeta assets que acompaña a index.html.`, { cause: error });

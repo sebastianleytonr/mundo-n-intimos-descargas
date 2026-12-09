@@ -618,26 +618,43 @@ window.SmashReveals = (() => {
   function fighterResource(fighter) {
     return fighter === "kirby" ? "assets/reveals/kirby.webp" : `assets/reveals/fighters/${fighter}.webp`;
   }
-  function register(entry, sequence, options) {
-    RevealEffects.register(entry.id, context => SmashRevealStage.play(context, entry.id, sequence));
+  function register(entry, { play, ...options }) {
+    RevealEffects.register(entry.id, play);
     RevealAnimations.define(entry.id, {
       ...entry, ...options, initial: true,
       play: context => RevealEffects.play(entry.id, context),
-      cancelFor: root => SmashRevealStage.cancelFor(root, entry.id),
     });
     return Object.freeze(entry);
   }
+  function registerScene(entry, sequence, options) {
+    return register(entry, {
+      ...options,
+      play: context => SmashRevealStage.play(context, entry.id, sequence),
+      cancelFor: root => SmashRevealStage.cancelFor(root, entry.id),
+    });
+  }
   const catalog = definitions.map(([fighter, label, entrance, description, ...sheets]) => {
     const resources = Object.freeze([fighterResource(fighter), ...sheets.map(file => `assets/reveals/${file}`)]);
-    return register({ id: `smash-${fighter}`, fighter, label, entrance, description, resources }, sequences[fighter], {
+    return registerScene({ id: `smash-${fighter}`, fighter, label, entrance, description, resources }, sequences[fighter], {
       group: "smash",
       preview(mount) { const frame = document.createElement("span"); frame.className = "smash-preview"; frame.append(SmashRevealArt.sprite(fighter)); mount.append(frame); },
     });
   });
-  catalog.push(register({
+  catalog.push(registerScene({
     id: "dino-chan", label: "Dino-chan", entrance: "Cabezazo al piso",
     description: "Golpea el piso con la cabeza y el impacto hace caer el cartel del puesto elegido.",
     resources: Object.freeze(["assets/reveals/dino-chan.webp"]),
   }, scene => DinoChanReveal.play(scene), { group: "invitados" }));
+  const poeVideo = "assets/reveals/confesion-poe.mp4";
+  catalog.push(register({
+    id: "confesion-poe", label: "confesion Poe", entrance: "Video en el bloque",
+    description: "El video ocupa el bloque y al terminar se desvanece para revelar el puesto.",
+    resources: Object.freeze([poeVideo]),
+  }, {
+    group: "invitados",
+    requiresMediaEnd: true,
+    play: context => ConfesionPoeReveal.play(context, poeVideo),
+    cancelFor: root => window.ConfesionPoeReveal?.cancelFor(root),
+  }));
   return Object.freeze({ catalog: Object.freeze(catalog), fighterResource });
 })();

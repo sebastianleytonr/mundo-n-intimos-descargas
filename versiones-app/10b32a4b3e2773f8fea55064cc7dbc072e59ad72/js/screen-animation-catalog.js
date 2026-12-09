@@ -7,7 +7,14 @@ window.ScreenAnimationCatalog = (() => {
   const loveCast = { sofi: cameraAsset("sofi.png"), kevin: cameraAsset("kevin.png"), dan: cameraAsset("dan.png") };
   const loveChainCast = Object.fromEntries(["kevin", "dan", "poe", "aii-chan", "rockin", "coffee", "liten"]
     .map(name => [name, new URL(`love-chain/${name}.webp`, base).href]));
+  const poeVideo = "../reveals/confesion-poe.mp4";
   return [
+    {
+      id: "confesion-poe", createdAt: "2026-12-09T15:18:00-03:00", label: "confesion Poe",
+      intro: 2400, outro: 1200, danceDuration: 9600, duration: 19907, image: loveChainCast.poe,
+      danceSound: "circo-piano.wav", danceBpm: 150,
+      video: poeVideo, sound: poeVideo, soundFromVideo: true, emblem: "🌈",
+    },
     {
       id: "liten-vs-poe", createdAt: "2026-12-07T01:29:27-03:00", label: "Liten vs Poe", duration: 14700,
       video: "liten-vs-poe.mp4", sound: "liten-vs-poe.mp4", emblem: "🏁",
@@ -84,6 +91,7 @@ window.ScreenAnimationCatalog = (() => {
     if (card.image) resolved.image = new URL(card.image, base).href;
     if (card.background) resolved.background = new URL(card.background, base).href;
     if (card.video) resolved.video = new URL(card.video, base).href;
+    if (card.danceSound) resolved.danceSound = new URL(card.danceSound, base).href;
     return resolved;
   });
 })();

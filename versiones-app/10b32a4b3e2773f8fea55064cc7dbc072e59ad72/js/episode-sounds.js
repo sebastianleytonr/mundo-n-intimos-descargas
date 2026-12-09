@@ -126,7 +126,6 @@ window.EpisodeSounds = (() => {
     const token = playback;
     media.audio.volume = config.reveal.volume;
     playing = true;
-    // play se llama dentro del clic de confirmación, antes de cualquier await.
     const onError = error => {
       if (token !== playback || current !== media) return;
       playing = false;
@@ -153,7 +152,7 @@ window.EpisodeSounds = (() => {
       <fieldset class="sound-editor" disabled>
         <legend class="visually-hidden">Sonido al revelar un puesto</legend>
         <div class="sound-heading"><h2>Revelar puesto</h2><label class="sound-toggle"><input id="sound-reveal-enabled" type="checkbox" checked /> Activado</label></div>
-        <p class="episode-name-help">Suena al confirmar «Sí» en cualquiera de los tres rankings.</p>
+        <p class="episode-name-help">El sonido acompaña la revelación del puesto. Con «confesion Poe», suena cuando termina el video.</p>
         <p class="episode-name-label" id="sound-file-label">Archivo de sonido</p>
         <button class="episode-action" id="sound-reveal-choose" type="button" aria-describedby="sound-file-help sound-reveal-filename">Elegir WAV o MP3</button>
         <input id="sound-reveal-file" type="file" accept=".wav,.mp3,audio/wav,audio/x-wav,audio/mpeg" aria-labelledby="sound-file-label" hidden />

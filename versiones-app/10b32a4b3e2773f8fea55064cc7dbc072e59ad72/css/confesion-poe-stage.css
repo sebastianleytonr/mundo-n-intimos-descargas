@@ -1,0 +1,295 @@
+.screen-animation-layer.confesion-poe { z-index: 102; }
+.poe-house-lights {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 64%, #10141af0 4%, #080a12f5 52%, #02040af9 95%);
+  animation: poe-house-down 820ms ease-in-out both;
+}
+.poe-spotlight {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  animation: poe-light-up 920ms 490ms ease-out both;
+}
+.poe-beam {
+  position: absolute;
+  inset: -5% 8% 7%;
+  background: conic-gradient(at 50% -1%, transparent 157deg, #ffe6af0a 159deg, #fff0bf2b 164deg,
+    #f7d8ac38 175deg, #fff1c943 180deg, #fff1c82b 192deg, #ffdda51a 198deg, transparent 203deg);
+  mask-image: linear-gradient(#000 0%, #000e 55%, #000b 85%, transparent);
+  filter: blur(.75cqh);
+}
+.poe-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 8% 8% at 50% -3%, #fff8dc 0%, #ffe9b24d 40%, transparent),
+    radial-gradient(ellipse 27% 64% at 50% 56%, #f4cba812, transparent);
+}
+.poe-pool {
+  position: absolute;
+  width: 55%;
+  height: 17%;
+  left: 22.5%;
+  bottom: .8%;
+  background: radial-gradient(ellipse closest-side, #f4d9a3a8 0%, #ead2a485 27%, #c9b19840 56%, #bdb6bc12 81%, transparent);
+  filter: blur(.42cqh);
+}
+.poe-mote {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: .23cqh;
+  height: .23cqh;
+  border-radius: 50%;
+  background: #fff2cb;
+  box-shadow: 0 0 .4cqh #ffe8ac;
+  animation: poe-dust 4s var(--lag) ease-in-out infinite;
+}
+.poe-shadow {
+  position: absolute;
+  left: 41%;
+  bottom: 6.4%;
+  width: 18%;
+  height: 3.5%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse closest-side, #151619d9, #16171a66 52%, transparent);
+  animation: poe-light-up 630ms 550ms both;
+}
+
+.poe-avatar {
+  position: absolute;
+  bottom: 6.8%;
+  left: 50%;
+  height: 48%;
+  aspect-ratio: 320 / 350;
+  transform: translateX(-50%);
+  animation: poe-light-up 620ms 580ms both;
+}
+.poe-figure {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 97%;
+  animation: poe-prepares 1330ms 880ms ease-in-out both;
+}
+.poe-costume { position: absolute; width: 100%; height: 100%; overflow: visible; }
+.poe-head {
+  position: absolute;
+  width: 55.7%;
+  aspect-ratio: 440 / 490;
+  left: 21.65%;
+  top: 1.5%;
+  transform-origin: 49% 80%;
+  animation: poe-nods 1300ms 920ms ease-in-out both;
+}
+.poe-portrait, .poe-face-paint { position: absolute; inset: 0; width: 100%; height: 100%; }
+.poe-portrait {
+  /* El recorte sigue la mandíbula por encima de la mano apoyada en la foto original. */
+  clip-path: polygon(0 0, 100% 0, 100% 68%, 77% 70.4%, 73.5% 70.4%, 71% 70%, 68% 72.2%, 64% 74.4%,
+    58% 76.4%, 54% 77.5%, 50% 80.4%, 47% 82.9%, 44.3% 83.6%, 40.5% 82.6%, 36% 80%, 32% 75.7%,
+    29.2% 71%, 26% 67%, 0 67%);
+}
+.poe-upper-arm, .poe-forearm, .poe-hand { transform-origin: 0 0; }
+.poe-upper-arm { animation: poe-lift 1230ms 1000ms cubic-bezier(.34,.06,.23,1) both; }
+.poe-forearm { animation: poe-elbow 1160ms 1060ms ease-in-out both; }
+.poe-hand { animation: poe-palm 780ms 1460ms ease-out both; }
+
+.poe-projector {
+  position: absolute;
+  left: 50%;
+  bottom: 55%;
+  width: min(51cqh, 560px);
+  max-width: 64%;
+  aspect-ratio: 16 / 9;
+  transform: translateX(-50%);
+  opacity: 0;
+  border-radius: 1cqh;
+  background: #121018;
+  box-shadow: 0 0 0 .17cqh #f4deaf, 0 0 0 .48cqh #524d4e, 0 .7cqh 2.5cqh #10101c9e, 0 0 4cqh #efd59844;
+}
+.poe-projector::after {
+  content: "";
+  position: absolute;
+  inset: -.7cqh -.1cqh;
+  border-block: .19cqh solid #ffe7b6;
+  border-radius: 13% / 8%;
+  mask-image: linear-gradient(90deg, #000 4%, transparent 18%, transparent 82%, #000 96%);
+}
+.poe-projector video { width: 100%; height: 100%; display: block; border-radius: inherit; object-fit: contain; }
+.confesion-poe.is-revealed .poe-projector { animation: poe-project 275ms ease-out both; }
+.poe-rainbow {
+  position: absolute;
+  left: 50%;
+  bottom: 54%;
+  width: 60cqh;
+  max-width: 73%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 .85cqh #f8d0df63) drop-shadow(0 0 2.8cqh #c7a7e047);
+  opacity: 0;
+}
+.poe-cloudburst {
+  position: absolute;
+  left: 50%;
+  bottom: 48.5%;
+  width: 84cqh;
+  max-width: 97%;
+  opacity: 0;
+  transform: translateX(-50%);
+  overflow: visible;
+  filter: drop-shadow(0 .45cqh .85cqh #3a284b57);
+}
+.confesion-poe.is-leaving .poe-projector { animation: poe-project-off 300ms linear both; }
+.confesion-poe.is-leaving .poe-rainbow { animation: poe-rainbow-opens 680ms 200ms cubic-bezier(.18,.67,.32,1) both; }
+.confesion-poe.is-leaving .poe-cloudburst { opacity: 1; }
+.confesion-poe.is-leaving .poe-cloud { animation: poe-puff 1220ms var(--lag) cubic-bezier(.16,.66,.3,1) both; }
+.poe-face-paint, .poe-bowtie, .poe-unicycle, .poe-circus-lights { opacity: 0; }
+.poe-circus-lights { position: absolute; inset: 0; overflow: hidden; }
+.poe-stage-lamp {
+  position: absolute;
+  left: var(--x);
+  width: 32%;
+  top: -4%;
+  bottom: 2%;
+  transform: translateX(-50%) rotate(var(--tilt));
+  transform-origin: 50% 0;
+}
+.poe-stage-lamp::before, .poe-stage-lamp::after { content: ""; position: absolute; }
+.poe-stage-lamp::before {
+  inset: 0;
+  background: conic-gradient(at 50% 0%, transparent 163deg, color-mix(in srgb, var(--gel) 30%, transparent) 174deg,
+    color-mix(in srgb, var(--gel) 42%, transparent) 180deg, color-mix(in srgb, var(--gel) 25%, transparent) 188deg, transparent 197deg);
+  mask-image: linear-gradient(#000, #000d 65%, transparent 97%);
+}
+.poe-stage-lamp::after {
+  left: -12%; right: -12%; height: 12%; bottom: 0;
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--gel) 66%, transparent), transparent);
+}
+
+.confesion-poe.is-dancing { animation: poe-lights-return 500ms calc(var(--poe-dance) - 500ms) ease-in-out both; }
+.is-dancing .poe-circus-lights { animation: poe-light-up 680ms both; }
+.is-dancing .poe-stage-lamp {
+  animation: poe-lamp-pulse calc(8 * var(--poe-beat)) ease-in-out infinite;
+  animation-delay: calc(-2 * var(--phase) * var(--poe-beat));
+}
+.is-dancing .poe-rainbow { bottom: 62%; transition: bottom 800ms ease-in-out; }
+.is-dancing .poe-avatar {
+  z-index: 1;
+  animation: poe-ride-across var(--poe-dance) ease-in-out both;
+}
+.is-dancing .poe-shadow { animation: poe-shadow-across var(--poe-dance) ease-in-out both; }
+.is-dancing .poe-figure {
+  transform-origin: 50% 115%;
+  animation: poe-balance calc(4 * var(--poe-beat)) ease-in-out infinite;
+}
+.is-dancing .poe-head { animation: poe-swing-head calc(2 * var(--poe-beat)) ease-in-out infinite; }
+.is-dancing .poe-face-paint { animation: poe-light-up 430ms 90ms both; }
+.is-dancing .poe-bowtie { animation: poe-light-up 320ms 170ms both; }
+.is-dancing .poe-standing-legs { opacity: 0; }
+.is-dancing .poe-unicycle { animation: poe-light-up 230ms both; }
+.is-dancing .poe-wheel { animation: poe-roll calc(4 * var(--poe-beat)) linear infinite alternate; }
+.is-dancing .poe-leg-stroke, .is-dancing .poe-crank, .is-dancing .poe-foot-motion {
+  animation-duration: calc(4 * var(--poe-beat));
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.is-dancing .poe-leg-stroke { animation-name: var(--leg); }
+.is-dancing .poe-crank { animation-name: var(--crank); }
+.is-dancing .poe-foot-motion { animation-name: var(--foot); }
+.is-dancing .poe-upper-arm { animation: poe-balance-arms calc(4 * var(--poe-beat)) ease-in-out infinite; }
+.is-dancing .poe-forearm { animation: poe-wave-elbow calc(2 * var(--poe-beat)) ease-in-out infinite; }
+.is-dancing .poe-hand { animation: poe-wave-hand calc(2 * var(--poe-beat)) ease-in-out infinite; }
+.is-dancing .poe-arm-left .poe-upper-arm { animation-delay: calc(-2 * var(--poe-beat)); }
+.is-dancing .poe-arm-left .poe-forearm, .is-dancing .poe-arm-left .poe-hand { animation-delay: calc(-1 * var(--poe-beat)); }
+@keyframes poe-ride-across {
+  0% { transform: translate(-50%, 0); }
+  5% { transform: translate(calc(-50% + 2cqw), -9cqh); }
+  16.67%, 50%, 83.33% { transform: translate(calc(-50% + 13cqw), -8.2cqh); }
+  33.33%, 66.67% { transform: translate(calc(-50% - 13cqw), -8.2cqh); }
+  100% { transform: translate(-50%, -8.2cqh); }
+}
+@keyframes poe-shadow-across {
+  0%, 100% { transform: translateX(0) scale(.65, .84); }
+  5% { transform: translateX(2cqw) scale(.65, .84); }
+  16.67%, 50%, 83.33% { transform: translateX(13cqw) scale(.65, .84); }
+  33.33%, 66.67% { transform: translateX(-13cqw) scale(.65, .84); }
+}
+@keyframes poe-balance { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes poe-swing-head { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(-5deg) translateY(1%); } }
+@keyframes poe-balance-arms { 0%, 100% { transform: rotate(8deg); } 50% { transform: rotate(-33deg); } }
+@keyframes poe-wave-elbow { 0%, 100% { transform: rotate(-13deg); } 50% { transform: rotate(-42deg); } }
+@keyframes poe-wave-hand { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(16deg); } }
+@keyframes poe-roll { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes poe-lamp-pulse { 0%, 100% { opacity: .27; } 42% { opacity: .95; } 74% { opacity: .41; } }
+
+@keyframes poe-house-down { from { opacity: 0; } to { opacity: 1; } }
+@keyframes poe-light-up { from { opacity: 0; } to { opacity: 1; } }
+@keyframes poe-dust {
+  0%, 100% { opacity: .05; transform: translate(0, 0); }
+  50% { opacity: .65; transform: translate(.5cqh, -1cqh); }
+}
+@keyframes poe-prepares {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(.65cqh) scale(1.018,.977); }
+  73% { transform: translateY(-.4cqh) scale(.99,1.012); }
+}
+@keyframes poe-nods {
+  0% { transform: rotate(-3deg); }
+  30% { transform: translateY(1.4%) rotate(2deg); }
+  84% { transform: translateY(-1%) rotate(-4deg); }
+  100% { transform: rotate(-2deg); }
+}
+@keyframes poe-lift {
+  0% { transform: rotate(71deg); }
+  18% { transform: rotate(77deg); }
+  76% { transform: rotate(-68deg); }
+  100% { transform: rotate(-63deg); }
+}
+@keyframes poe-elbow {
+  0% { transform: rotate(-60deg); }
+  35% { transform: rotate(-72deg); }
+  77% { transform: rotate(-16deg); }
+  100% { transform: rotate(-12deg); }
+}
+@keyframes poe-palm {
+  from { transform: rotate(-24deg); }
+  72% { transform: rotate(23deg); }
+  to { transform: rotate(17deg); }
+}
+@keyframes poe-project {
+  from { opacity: 0; transform: translate(-50%, 1.1cqh) scale(.96); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+@keyframes poe-project-off {
+  0%, 38% { opacity: 1; }
+  80%, 100% { opacity: 0; }
+}
+@keyframes poe-puff {
+  from { opacity: 0; transform: scale(.26); }
+  13% { opacity: 1; transform: scale(1.04); }
+  33% { opacity: 1; }
+  to { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--twist)) scale(1.32); }
+}
+@keyframes poe-rainbow-opens {
+  from { opacity: 0; transform: translate(-50%, 1.4cqh) scale(.88); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+@keyframes poe-lights-return { 0% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .poe-mote, .poe-figure, .poe-head { animation: none; }
+  .poe-mote { opacity: .22; }
+  .poe-upper-arm, .poe-forearm, .poe-hand { animation-duration: 1ms; }
+  .poe-upper-arm, .poe-forearm, .poe-hand { animation-delay: 1400ms; }
+  .confesion-poe.is-revealed .poe-projector,
+  .confesion-poe.is-leaving .poe-rainbow { animation-name: poe-light-up; }
+  .confesion-poe.is-leaving .poe-projector { animation-name: poe-project-off; }
+  .confesion-poe.is-leaving .poe-cloud { animation-name: poe-quiet-puff; }
+  @keyframes poe-quiet-puff { 0%, 100% { opacity: 0; } 26%, 44% { opacity: .94; } }
+  .is-dancing .poe-avatar { animation: none; transform: translate(-50%, -8.2cqh); }
+  .is-dancing .poe-shadow, .is-dancing .poe-figure, .is-dancing .poe-head, .is-dancing .poe-wheel { animation: none; }
+  .is-dancing .poe-rainbow { transition: none; }
+  .is-dancing .poe-stage-lamp { animation: none; opacity: .59; }
+  .is-dancing .poe-leg-stroke, .is-dancing .poe-foot-motion, .is-dancing .poe-crank,
+  .is-dancing .poe-upper-arm, .is-dancing .poe-forearm, .is-dancing .poe-hand { animation-play-state: paused; }
+}

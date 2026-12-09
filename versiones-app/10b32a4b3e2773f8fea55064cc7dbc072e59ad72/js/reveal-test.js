@@ -26,7 +26,7 @@ window.RevealTest = (() => {
     slot.dataset.state = "revealing";
     slot.dataset.revealStage = "cover";
     const result = document.createElement("div");
-    result.className = "reveal-test-result";
+    result.className = "rank-image reveal-test-result";
     result.textContent = "¡Revelado!";
     const placeholder = document.createElement("div");
     placeholder.className = "rank-placeholder";
@@ -60,7 +60,11 @@ window.RevealTest = (() => {
     const { slot, block, placeholder } = buildSlot();
     playing = true; controls();
     try {
-      await RevealAnimations.playTest(entry.id, { slot, block, onImpact() { if (token === generation) surface.dataset.impact = "true"; } });
+      await RevealAnimations.playTest(entry.id, { slot, block, onImpact({ uncover = false } = {}) {
+        if (token !== generation) return;
+        if (uncover) slot.dataset.revealStage = "image";
+        surface.dataset.impact = "true";
+      } });
       if (token !== generation || !dialog.open) return;
       placeholder.remove();
       slot.dataset.state = "revealed";

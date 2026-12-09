@@ -150,16 +150,7 @@ window.EpisodeFiles = (() => {
         }
       }
     }
-    if (features.revealRotation !== undefined) {
-      const rotation = features.revealRotation;
-      if (!isObject(rotation)) invalid();
-      if (Number.isInteger(rotation.version) && rotation.version > 1) throw error("El sorteo de animaciones requiere una versión más nueva de la página.", "UNSUPPORTED_STATE_VERSION", 409);
-      const id = value => typeof value === "string" && /^[a-z][a-z0-9-]{0,63}$/.test(value);
-      const ids = value => Array.isArray(value) && value.length <= 1000 && value.every(id) && new Set(value).size === value.length;
-      if (rotation.version !== 1 || !ids(rotation.used) || !ids(rotation.cycle)
-          || rotation.cycle.some(item => !rotation.used.includes(item))
-          || !(rotation.last === null || id(rotation.last) && rotation.used.includes(rotation.last) && rotation.cycle.includes(rotation.last))) invalid();
-    }
+    if (features.revealRotation !== undefined) RevealRotation.validateState(features.revealRotation);
     if (features.revealEffects !== undefined) {
       const reveal = features.revealEffects;
       if (!isObject(reveal)) invalid();
