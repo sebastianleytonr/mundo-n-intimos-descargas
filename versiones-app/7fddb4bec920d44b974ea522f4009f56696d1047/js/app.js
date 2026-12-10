@@ -315,7 +315,7 @@ function createNameplate(name, index, row, grid, camera) {
     measure.textContent = nextName;
     input.value = nextName;
     input.setAttribute("aria-label", `Nombre del ${role()}`);
-    row.setAttribute("aria-label", EpisodeLayouts.hasMedia() ? nextName : grid ? `Ranking de ${nextName}` : `Host: ${nextName}`);
+    row.setAttribute("aria-label", !EpisodeLayouts.hasRankings() ? nextName : grid ? `Ranking de ${nextName}` : `Host: ${nextName}`);
     grid?.setAttribute("aria-label", `Top 10 de ${nextName}`);
     camera.setAttribute("aria-label", `Espacio transparente para la cámara de ${nextName}`);
     input.hidden = true;
@@ -423,17 +423,18 @@ function applySceneLayout() {
   const previousMode = elements.scene.dataset.layout;
   if (previousMode === mode) return false;
   const media = EpisodeLayouts.hasMedia();
+  const hasRankings = EpisodeLayouts.hasRankings();
   const visible = new Set(EpisodeLayouts.activeCameraIds());
   for (const row of elements.rankings.querySelectorAll(".ranking-row")) {
     const id = Number(row.dataset.streamer);
     const hidden = !visible.has(id);
     const ranking = row.querySelector(".ranking-block");
     if (ranking) {
-      if ((hidden || media) && !row.hidden && !ranking.hidden && previousMode) {
+      if ((hidden || !hasRankings) && !row.hidden && !ranking.hidden && previousMode) {
         if (row.contains(activeRevealPrompt?.slot)) cancelRevealPrompt(false);
         RevealEffects.cancelFor(row);
       }
-      ranking.hidden = media;
+      ranking.hidden = !hasRankings;
     }
     if (hidden && !row.hidden && previousMode) CameraAnimations.cancel(id);
     row.hidden = hidden;
@@ -448,7 +449,8 @@ function applySceneLayout() {
     row.querySelector(".camera-nameplate").dispatchEvent(new CustomEvent("restore-name", { detail: name }));
   }
   elements.scene.dataset.layout = mode;
-  elements.scene.setAttribute("aria-label", media ? EpisodeLayouts.label() : `Top 10 · ${EpisodeLayouts.label()}`);
+  elements.scene.toggleAttribute("data-camera-only", !hasRankings && !media);
+  elements.scene.setAttribute("aria-label", hasRankings ? `Top 10 · ${EpisodeLayouts.label()}` : EpisodeLayouts.label());
   SceneMedia.setVisible(media);
   fitNameplates();
   return true;

@@ -10,15 +10,18 @@ window.EpisodeLayouts = (() => {
     "three-host": { label: "3 streamers + host", count: 3, host: true },
     five: { label: "5 streamers", count: 5 },
     "six-media": { label: "6 streamers + pantalla multimedia", count: 0, media: true },
+    "three-cameras-vertical": { label: "3 Personas - Solo Camaras Vertical", count: 0, cameraCount: 3 },
+    "three-cameras-horizontal": { label: "3 Personas - Solo Camaras Horizontal", count: 0, cameraCount: 3 },
   });
   const initial = { version: 1, mode: "three" };
   let state = initial;
 
   const activeRankingIds = () => rankingIds.slice(0, modes[state.mode].count);
   function activeCameraIds() {
-    if (modes[state.mode].media) return [...cameraIds];
-    const ids = activeRankingIds();
-    if (modes[state.mode].host) ids.push(hostId);
+    const mode = modes[state.mode];
+    if (mode.media) return [...cameraIds];
+    const ids = rankingIds.slice(0, mode.cameraCount ?? mode.count);
+    if (mode.host) ids.push(hostId);
     return ids;
   }
 
@@ -54,6 +57,7 @@ window.EpisodeLayouts = (() => {
   return Object.freeze({ rankingIds, cameraIds, hostId, activeRankingIds, activeCameraIds, register, notify, select,
     mode: () => state.mode,
     hasMedia: () => Boolean(modes[state.mode].media),
+    hasRankings: () => modes[state.mode].count > 0,
     label: () => modes[state.mode].label,
     options: () => Object.entries(modes).map(([value, mode]) => ({ value, label: mode.label })),
   });

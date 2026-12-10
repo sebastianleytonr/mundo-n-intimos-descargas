@@ -13,7 +13,10 @@ window.EpisodeFiles = (() => {
   const DB_NAME = "mundo-n-top10-folders-v1";
   const LAYOUT_VERSION = 2;
   const RANK_STREAMER_IDS = [1, 2, 3, 4, 5];
-  const LAYOUT_STREAMER_COUNTS = { three: 3, four: 4, "three-host": 3, five: 5, "six-media": 3 };
+  const LAYOUT_STREAMER_COUNTS = {
+    three: 3, four: 4, "three-host": 3, five: 5, "six-media": 3,
+    "three-cameras-vertical": 3, "three-cameras-horizontal": 3,
+  };
   const pageUrl = typeof location !== "undefined" ? new URL(location.href) : null;
   const pageParts = pageUrl?.protocol === "file:" ? pageUrl.pathname.split("/").filter(Boolean).map(decodeURIComponent) : [];
   const expectedFolderName = pageParts.length > 1 ? pageParts.at(-2) : "";

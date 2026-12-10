@@ -1,0 +1,47 @@
+.preview-surface:has(.scene[data-camera-only]) { background: transparent; }
+.preview-surface:has(.scene[data-camera-only]) .scene-backdrop { display: none; }
+
+.scene[data-camera-only] {
+  --camera-panel-padding: max(5px, .8cqw);
+  --camera-panel-border: max(2px, .24cqw);
+  place-items: center;
+  padding: var(--camera-panel-padding);
+}
+
+.scene[data-camera-only] .rankings {
+  width: 100%;
+  grid-template: auto / repeat(3, minmax(0, 1fr));
+  gap: 0;
+  border: var(--camera-panel-border) solid #e7ac68;
+  border-image: linear-gradient(120deg, #ffda9b, #944234 42%, #d99263 71%, #ffda9b) 1;
+}
+
+.scene[data-layout="three-cameras-vertical"] .rankings {
+  /* El lienzo es 16:9. Reservar el marco antes de ajustar tres cámaras 16:9 en altura. */
+  width: min(100%, calc((56.25cqw - 2 * var(--camera-panel-padding) - 2 * var(--camera-panel-border)) * 16 / 27 + 2 * var(--camera-panel-border)));
+  grid-template: repeat(3, auto) / minmax(0, 1fr);
+}
+
+.scene[data-camera-only] .camera-block {
+  grid-area: auto;
+  aspect-ratio: 16 / 9;
+  border: max(1px, .1cqw) solid #722638;
+  border-radius: 0;
+}
+
+html:not(.overlay) .scene[data-camera-only] .camera-block {
+  background: radial-gradient(ellipse at center, #381521, #1d0b12 82%);
+}
+
+.scene[data-camera-only] :is(.camera-corner, .ranking-block[hidden]) { display: none; }
+
+.scene[data-camera-only] .camera-nameplate {
+  border: 1px solid #a5664e;
+  border-top-color: #e5ae77;
+  border-radius: 0;
+  background: linear-gradient(180deg, #4b1a25, #251018);
+  box-shadow: none;
+  color: #fff2d4;
+}
+
+.scene[data-camera-only] .camera-nameplate:focus-within { border-color: #ffda9b; }

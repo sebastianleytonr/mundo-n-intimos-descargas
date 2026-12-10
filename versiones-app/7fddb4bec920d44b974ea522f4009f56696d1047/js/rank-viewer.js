@@ -176,7 +176,7 @@ window.RankViewer = (() => {
   }
 
   async function present(slot, token = generation, focus = true, expand = false) {
-    if (window.EpisodeLayouts?.hasMedia()) return;
+    if (window.EpisodeLayouts && !window.EpisodeLayouts.hasRankings()) return;
     if (suspended || token !== generation || !matches(slot) || slot.closest(".ranking-row").hidden) return;
     const request = ++presentation;
     const source = slot.querySelector(".rank-image");

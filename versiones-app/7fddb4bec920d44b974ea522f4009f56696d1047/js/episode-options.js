@@ -564,12 +564,13 @@ window.EpisodeOptions = (() => {
     function renderLayout() {
       layoutSelect.value = EpisodeLayouts.mode();
       const media = EpisodeLayouts.hasMedia();
-      eyebrow.textContent = media ? "MUNDO N ÍNTIMOS · CONFIGURACIÓN" : "TOP 10 · CONFIGURACIÓN";
+      const hasRankings = EpisodeLayouts.hasRankings();
+      eyebrow.textContent = hasRankings ? "TOP 10 · CONFIGURACIÓN" : "MUNDO N ÍNTIMOS · CONFIGURACIÓN";
       const cameraIds = EpisodeLayouts.activeCameraIds();
       cameraControls.forEach(control => { control.card.hidden = !cameraIds.includes(control.id); });
-      cards.forEach(card => { card.picker.hidden = card.status.hidden = media; card.node.classList.toggle("camera-only", media); });
+      cards.forEach(card => { card.picker.hidden = card.status.hidden = !hasRankings; card.node.classList.toggle("camera-only", !hasRankings); });
       sixthTitle.textContent = media ? "Streamer 6" : "Host";
-      rankingHelp.hidden = media;
+      rankingHelp.hidden = !hasRankings;
       mediaHelp.hidden = !media;
     }
 
@@ -684,6 +685,7 @@ window.EpisodeOptions = (() => {
         const rankingIds = EpisodeLayouts.activeRankingIds();
         const loaded = data.streamers.filter(streamer => streamer.ready && rankingIds.includes(streamer.id)).length;
         announce(EpisodeLayouts.hasMedia() ? "Episodio listo. Podés cargar archivos en la pantalla central."
+          : !rankingIds.length ? "Episodio listo. Podés configurar las tres cámaras."
           : loaded ? `Episodio cargado · ${loaded} de ${rankingIds.length} rankings listos.` : "Episodio listo. Podés cargar los rankings.");
         refreshNames().catch(() => {});
         if (restoreOnly && dialog.open) dialog.close();
